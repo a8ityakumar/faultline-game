@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAULTLINE — Anomalies of the Severed Bureau</title>
+  <meta name="description" content="An original third-person 3D open-world action-adventure game built with Unity 6 (URP) for Android." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="anomaly-canvas" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="container nav-row">
+      <a href="#top" class="brand">
+        <span class="brand-mark"></span>
+        <span>FAULTLINE</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#pillars">Pillars</a>
+        <a href="#abilities">Abilities</a>
+        <a href="#assets">3D Assets</a>
+        <a href="#controls">Controls</a>
+        <a href="#tech">Tech</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="badge">UNITY 6 · URP · ANDROID ARM64</div>
+      <h1>FAULT<span class="accent-amber">LINE</span></h1>
+      <p class="subtitle">Anomalies of the Severed Bureau</p>
+      <p class="hero-copy">
+        Sprint, vault, wall-run, and hurl fractured concrete with telekinetic force inside a colossal brutalist megastructure. Built for 60 FPS mobile action-adventure play.
+      </p>
+      <div class="cta-row">
+        <a href="#assets" class="btn btn-primary">Explore 3D Pipeline</a>
+        <a href="#controls" class="btn btn-ghost">Controls Matrix</a>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val accent-cyan">60 FPS</div>
+          <div class="stat-label">Target Mobile Frame Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val accent-amber">7 GLB</div>
+          <div class="stat-label">Blender Procedural Assets</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val accent-crimson">21 C#</div>
+          <div class="stat-label">Gameplay &amp; AI Scripts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">ARM64</div>
+          <div class="stat-label">IL2CPP · Vulkan / GLES3</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pillars" class="section container">
+      <h2>Core Pillars</h2>
+      <div class="cards-3">
+        <article class="card">
+          <div class="card-tag tag-amber">01 · ENVIRONMENT</div>
+          <h3>Brutalist Mystery</h3>
+          <p>Cast-concrete monoliths, suspended skybridges, sodium-amber light shafts, and crimson resonance breaches built to stay sharp on mobile screens.</p>
+        </article>
+        <article class="card">
+          <div class="card-tag tag-cyan">02 · TRAVERSAL</div>
+          <h3>Fluid Kinetic Parkour</h3>
+          <p>Momentum-preserving sprint, auto-vaulting, lateral wall-running, slide boosts, coyote time, and jump buffering tuned for both touch and keyboard.</p>
+        </article>
+        <article class="card">
+          <div class="card-tag tag-crimson">03 · COMBAT</div>
+          <h3>Supernatural Physics</h3>
+          <p>Chain 3-hit melee combos with hitstop and trauma shake alongside Kinetic Launch debris throws, Phase Dash blinks, and Resonance Pulse shockwaves.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="abilities" class="section container">
+      <h2>Kestrel-04 Harness Kit</h2>
+      <div class="cards-3">
+        <article class="card ability-card">
+          <h3>Kinetic Launch</h3>
+          <p class="muted">Cost: 30 Energy · Range: 12m</p>
+          <p>Pulls nearby physics cubes into orbit around Kestrel-04 and launches them toward the camera reticle for high-velocity impact damage.</p>
+        </article>
+        <article class="card ability-card">
+          <h3>Phase Dash</h3>
+          <p class="muted">Cost: 22 Energy · Cooldown: 0.45s</p>
+          <p>Executes a rapid directional velocity blink with camera FOV kick and trauma feedback to evade Sentinel Drone bolts.</p>
+        </article>
+        <article class="card ability-card">
+          <h3>Resonance Pulse</h3>
+          <p class="muted">Cost: 45 Energy · Radius: 7.5m</p>
+          <p>Unleashes an expanding radial shockwave that staggers Rift Stalkers, launches loose debris, and deals area damage.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="assets" class="section container">
+      <h2>Blender 5.3 Procedural 3D Asset Library</h2>
+      <p class="section-lead">Generated headlessly via <code>Tools/Blender/generate_assets.py</code> directly into Unity's <code>Assets/_Project/Art/Models/</code> folder.</p>
+      <div class="asset-grid" id="asset-grid"></div>
+    </section>
+
+    <section id="controls" class="section container">
+      <div class="controls-header">
+        <h2>Dual-Platform Controls</h2>
+        <div class="toggle-group" role="tablist">
+          <button class="toggle-btn active" data-mode="android" role="tab" aria-selected="true">Android Touch</button>
+          <button class="toggle-btn" data-mode="desktop" role="tab" aria-selected="false">Desktop Dev</button>
+        </div>
+      </div>
+      <div class="controls-table" id="controls-panel"></div>
+    </section>
+
+    <section id="tech" class="section container">
+      <h2>Architecture &amp; Build Spec</h2>
+      <div class="cards-2">
+        <div class="card">
+          <h3>Unity 6 Stack</h3>
+          <ul class="clean-list">
+            <li>Universal Render Pipeline (URP 17.0.3)</li>
+            <li>Cinemachine 3.1.2 &amp; Custom Trauma Camera Rig</li>
+            <li>Unity Input System 1.11.2 (Mobile + Desktop)</li>
+            <li>AI Navigation 2.0.5 (NavMesh + Steering Fallback)</li>
+            <li>Animation Rigging 1.3.0 &amp; Procedural Audio Synth</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Android Optimization Target</h3>
+          <ul class="clean-list">
+            <li>Backend: IL2CPP · Target: ARM64</li>
+            <li>API: Min SDK 26 (Android 8.0) · Landscape</li>
+            <li>Graphics: Vulkan primary, OpenGL ES 3.2 fallback</li>
+            <li>Budget: &lt;120 draw calls · ~150k visible tris</li>
+            <li>Persistence: Local JSON in persistentDataPath</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>FAULTLINE — Original Indie Action-Adventure Prototype · Built with Unity 6, Blender 5.3 &amp; C#</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

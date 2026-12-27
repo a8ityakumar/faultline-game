@@ -1,0 +1,23 @@
+name: Validate Project Assets & Code
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unity manifest JSON
+        run: python3 -m json.tool Packages/manifest.json > /dev/null
+      - name: Validate Blender asset generator syntax
+        run: python3 -m py_compile Tools/Blender/generate_assets.py
+      - name: Validate website JavaScript
+        run: node --check website/app.js
+      - name: Verify Blender GLB exports exist
+        run: |
+          count=$(find Assets/_Project/Art/Models -name "*.glb" | wc -l)
+          echo "Found $count GLB models"
+          test "$count" -ge 7

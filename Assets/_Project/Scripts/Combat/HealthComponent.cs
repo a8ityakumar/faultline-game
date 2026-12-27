@@ -66,6 +66,7 @@ namespace Faultline.Combat
         {
             if (newMax > 0f) maxHealth = newMax;
             IsDead = false;
+            _lastHitTime = -99f;
             CurrentHealth = maxHealth;
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
         }

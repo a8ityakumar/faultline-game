@@ -58,6 +58,8 @@ namespace Faultline.Editor
             // Systems
             GameObject sys = new GameObject("_FAULTLINE_Systems");
             sys.AddComponent<GameManager>();
+            sys.AddComponent<AdaptivePerformanceScaler>();
+            sys.AddComponent<EnemyWaveSpawner>();
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
@@ -167,6 +169,14 @@ namespace Faultline.Editor
                 stalker.AddComponent<RiftStalkerAI>();
                 SetColor(stalker, FaultlinePalette.FaultCrimson);
             }
+
+            // Conduit Extraction Gate
+            GameObject gate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            gate.name = "Sector_Conduit_Gate";
+            gate.transform.position = new Vector3(0f, 3.2f, 34f);
+            gate.transform.localScale = new Vector3(6.5f, 6.4f, 0.8f);
+            gate.AddComponent<ConduitGate>();
+            SetColor(gate, FaultlinePalette.FaultCrimson);
 
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
             EditorSceneManager.SaveScene(scene, "Assets/_Project/Scenes/AtriumSector.unity");

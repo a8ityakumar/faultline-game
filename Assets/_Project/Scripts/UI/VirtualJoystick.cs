@@ -43,5 +43,12 @@ namespace Faultline.UI
         }
 
         public void Bind(FaultlineInputReader reader) => input = reader;
+
+        public void ConfigureVisuals(RectTransform bg, RectTransform knob, float joyRadius = 72f)
+        {
+            background = bg;
+            handle = knob;
+            radius = joyRadius;
+        }
     }
 }

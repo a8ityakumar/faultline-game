@@ -85,6 +85,36 @@ namespace Faultline.UI
             GameManager.Instance?.StartRun();
         }
 
+        public void Configure(
+            HealthComponent hp,
+            SupernaturalAbilities ab,
+            Slider hpBar,
+            Slider enBar,
+            Text anchors,
+            Text score,
+            Text timer,
+            Text bestScore,
+            GameObject title,
+            GameObject hud,
+            GameObject pause,
+            GameObject end,
+            Text endTitle)
+        {
+            playerHealth = hp;
+            abilities = ab;
+            healthBar = hpBar;
+            energyBar = enBar;
+            anchorsText = anchors;
+            scoreText = score;
+            timerText = timer;
+            bestScoreText = bestScore;
+            titlePanel = title;
+            hudPanel = hud;
+            pausePanel = pause;
+            endPanel = end;
+            endTitleText = endTitle;
+        }
+
         private void HandleStateChanged(GameState state)
         {
             if (titlePanel != null) titlePanel.SetActive(state == GameState.Title);

@@ -2,7 +2,9 @@
     "name": "Faultline.Editor",
     "rootNamespace": "Faultline.Editor",
     "references": [
-        "Faultline.Runtime"
+        "Faultline.Runtime",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

@@ -2,7 +2,10 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Faultline.Core;
 using Faultline.Input;
 using Faultline.CameraSystem;
@@ -12,11 +15,13 @@ using Faultline.Abilities;
 using Faultline.Combat;
 using Faultline.AI;
 using Faultline.World;
+using Faultline.UI;
 
 namespace Faultline.Editor
 {
     /// <summary>
     /// One-click Unity Editor builder for the FAULTLINE vertical-slice Atrium scene
+    /// (with elevated skybridges, full mobile touch HUD, title/pause/end overlays)
     /// and Android ARM64 IL2CPP player settings.
     /// </summary>
     public static class ProjectSetupEditor
@@ -51,7 +56,7 @@ namespace Faultline.Editor
             Light sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = FaultlinePalette.ResonanceAmber;
-            sun.intensity = 1.6f;
+            sun.intensity = 1.65f;
             sun.shadows = LightShadows.Soft;
             sunGo.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
 
@@ -67,15 +72,15 @@ namespace Faultline.Editor
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Atrium_Floor";
             floor.transform.position = new Vector3(0f, -0.5f, 0f);
-            floor.transform.localScale = new Vector3(90f, 1f, 90f);
+            floor.transform.localScale = new Vector3(92f, 1f, 92f);
             SetColor(floor, FaultlinePalette.WeatheredAsh);
 
-            // Brutalist monoliths
+            // Brutalist monoliths & vault obstacles
             Vector3[] pillarPositions =
             {
                 new Vector3(-16f, 6f, 14f), new Vector3(16f, 8f, 14f),
                 new Vector3(-22f, 5f, -12f), new Vector3(22f, 7f, -10f),
-                new Vector3(0f, 9f, 28f), new Vector3(-8f, 1.1f, 8f), new Vector3(8f, 1.1f, 8f)
+                new Vector3(0f, 9f, 28f), new Vector3(-8f, 0.6f, 8f), new Vector3(8f, 0.6f, 8f)
             };
             for (int i = 0; i < pillarPositions.Length; i++)
             {
@@ -83,8 +88,24 @@ namespace Faultline.Editor
                 p.name = $"Monolith_{i:00}";
                 p.transform.position = pillarPositions[i];
                 bool isVault = pillarPositions[i].y < 2f;
-                p.transform.localScale = isVault ? new Vector3(4f, 1.2f, 1.4f) : new Vector3(4.5f, pillarPositions[i].y * 2f, 4.5f);
+                p.transform.localScale = isVault ? new Vector3(4.5f, 1.15f, 1.4f) : new Vector3(4.5f, pillarPositions[i].y * 2f, 4.5f);
                 SetColor(p, isVault ? FaultlinePalette.ResonanceAmber : FaultlinePalette.BrutalistSlate);
+            }
+
+            // Elevated parkour skybridges
+            Vector3[] bridgePos =
+            {
+                new Vector3(-10f, 3.2f, 16f),
+                new Vector3(10f, 3.2f, 16f),
+                new Vector3(0f, 3.6f, 16f)
+            };
+            for (int i = 0; i < bridgePos.Length; i++)
+            {
+                GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                b.name = $"Skybridge_{i + 1}";
+                b.transform.position = bridgePos[i];
+                b.transform.localScale = new Vector3(7.5f, 0.4f, 3.2f);
+                SetColor(b, FaultlinePalette.WeatheredAsh);
             }
 
             // Player (Kestrel-04)
@@ -102,7 +123,7 @@ namespace Faultline.Editor
             var controller = player.AddComponent<PlayerController>();
             var parkour = player.AddComponent<ParkourSystem>();
             var abilities = player.AddComponent<SupernaturalAbilities>();
-            player.AddComponent<HealthComponent>();
+            var health = player.AddComponent<HealthComponent>();
             var combat = player.AddComponent<PlayerCombat>();
 
             // Camera rig
@@ -120,7 +141,7 @@ namespace Faultline.Editor
             abilities.Configure(input, rig);
             combat.Configure(input, rig);
 
-            // Fault Anchors (3 objectives)
+            // Fault Anchors (3 objectives with atmospheric point lights)
             Vector3[] anchorPos =
             {
                 new Vector3(-18f, 0f, 20f),
@@ -136,6 +157,14 @@ namespace Faultline.Editor
                 a.AddComponent<FaultAnchor>();
                 a.AddComponent<AnomalyFloat>();
                 SetColor(a, FaultlinePalette.FaultCrimson);
+
+                GameObject lightGo = new GameObject($"Anchor_Light_{i + 1}");
+                lightGo.transform.SetParent(a.transform, false);
+                Light pt = lightGo.AddComponent<Light>();
+                pt.type = LightType.Point;
+                pt.color = FaultlinePalette.FaultCrimson;
+                pt.range = 14f;
+                pt.intensity = 2.6f;
             }
 
             // Kinetic launch cubes
@@ -178,9 +207,229 @@ namespace Faultline.Editor
             gate.AddComponent<ConduitGate>();
             SetColor(gate, FaultlinePalette.FaultCrimson);
 
+            // Full mobile + desktop playable HUD & touch controls
+            BuildMobileHUD(input, health, abilities);
+
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
             EditorSceneManager.SaveScene(scene, "Assets/_Project/Scenes/AtriumSector.unity");
-            Debug.Log("[FAULTLINE] Built and saved Assets/_Project/Scenes/AtriumSector.unity");
+            Debug.Log("[FAULTLINE] Built and saved Assets/_Project/Scenes/AtriumSector.unity (with mobile HUD & touch controls)");
+        }
+
+        private static void BuildMobileHUD(FaultlineInputReader input, HealthComponent playerHealth, SupernaturalAbilities abilities)
+        {
+            // EventSystem with InputSystemUIInputModule
+            GameObject es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+
+            // Root Canvas
+            GameObject canvasGo = new GameObject("FAULTLINE_Canvas");
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            FaultlineHUD hud = canvasGo.AddComponent<FaultlineHUD>();
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            // --- Title Panel ---
+            GameObject titlePanel = CreatePanel("TitlePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
+            CreateLabel("TitleText", titlePanel.transform, font, "FAULTLINE", 92, FaultlinePalette.ResonanceAmber, new Vector2(0, 120), new Vector2(900, 140), TextAnchor.MiddleCenter);
+            CreateLabel("SubtitleText", titlePanel.transform, font, "ANOMALIES OF THE SEVERED BUREAU", 28, FaultlinePalette.PureOffWhite, new Vector2(0, 28), new Vector2(900, 60), TextAnchor.MiddleCenter);
+            Text bestScore = CreateLabel("BestScoreText", titlePanel.transform, font, "BEST 0", 24, FaultlinePalette.ConduitCyan, new Vector2(0, -34), new Vector2(500, 48), TextAnchor.MiddleCenter);
+            Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(0, -135), new Vector2(300, 84), 32);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(playBtn.onClick, hud.OnPlayPressed);
+
+            // --- Active HUD Panel ---
+            GameObject hudPanel = CreatePanel("HUDPanel", canvasGo.transform, new Color(0f, 0f, 0f, 0f));
+
+            // Right-half camera drag zone (behind buttons)
+            GameObject lookZone = new GameObject("CameraTouchZone");
+            lookZone.transform.SetParent(hudPanel.transform, false);
+            RectTransform lzRt = lookZone.AddComponent<RectTransform>();
+            lzRt.anchorMin = new Vector2(0.45f, 0f);
+            lzRt.anchorMax = new Vector2(1f, 0.88f);
+            lzRt.offsetMin = Vector2.zero;
+            lzRt.offsetMax = Vector2.zero;
+            Image lzImg = lookZone.AddComponent<Image>();
+            lzImg.color = new Color(0f, 0f, 0f, 0f);
+            lookZone.AddComponent<CameraTouchZone>().Bind(input);
+
+            // Top-left Health & Energy bars
+            Slider healthBar = CreateSlider("HealthBar", hudPanel.transform, FaultlinePalette.FaultCrimson, new Vector2(220, -50), new Vector2(340, 26), new Vector2(0, 1), new Vector2(0, 1));
+            Slider energyBar = CreateSlider("EnergyBar", hudPanel.transform, FaultlinePalette.ConduitCyan, new Vector2(220, -88), new Vector2(340, 20), new Vector2(0, 1), new Vector2(0, 1));
+
+            // Top-center Anchors
+            Text anchorsText = CreateLabel("AnchorsText", hudPanel.transform, font, "ANCHORS 0/3", 28, FaultlinePalette.ResonanceAmber, new Vector2(0, -52), new Vector2(380, 50), TextAnchor.MiddleCenter);
+            AnchorTop(anchorsText.rectTransform, 0.5f);
+
+            // Top-right Score, Timer & Pause
+            Text scoreText = CreateLabel("ScoreText", hudPanel.transform, font, "000000", 30, FaultlinePalette.PureOffWhite, new Vector2(-190, -48), new Vector2(220, 44), TextAnchor.MiddleRight);
+            AnchorTop(scoreText.rectTransform, 1f);
+            Text timerText = CreateLabel("TimerText", hudPanel.transform, font, "00:00", 22, FaultlinePalette.ConduitCyan, new Vector2(-190, -82), new Vector2(220, 36), TextAnchor.MiddleRight);
+            AnchorTop(timerText.rectTransform, 1f);
+            Button pauseBtn = CreateUIButton("PauseButton", hudPanel.transform, font, "II", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-56, -58), new Vector2(68, 68), 26);
+            AnchorTop(pauseBtn.GetComponent<RectTransform>(), 1f);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(pauseBtn.onClick, hud.OnPausePressed);
+
+            // Bottom-left Virtual Joystick
+            GameObject joyBg = new GameObject("VirtualJoystick");
+            joyBg.transform.SetParent(hudPanel.transform, false);
+            RectTransform jRt = joyBg.AddComponent<RectTransform>();
+            jRt.anchorMin = new Vector2(0f, 0f);
+            jRt.anchorMax = new Vector2(0f, 0f);
+            jRt.anchoredPosition = new Vector2(180f, 180f);
+            jRt.sizeDelta = new Vector2(190f, 190f);
+            Image jImg = joyBg.AddComponent<Image>();
+            jImg.color = new Color(0.16f, 0.19f, 0.23f, 0.55f);
+
+            GameObject joyKnob = new GameObject("Handle");
+            joyKnob.transform.SetParent(joyBg.transform, false);
+            RectTransform kRt = joyKnob.AddComponent<RectTransform>();
+            kRt.sizeDelta = new Vector2(78f, 78f);
+            Image kImg = joyKnob.AddComponent<Image>();
+            kImg.color = FaultlinePalette.ConduitCyan;
+
+            var vj = joyBg.AddComponent<VirtualJoystick>();
+            vj.Bind(input);
+            vj.ConfigureVisuals(jRt, kRt, 72f);
+
+            // Bottom-right Action Cluster
+            CreateTouchAction("JumpBtn", hudPanel.transform, font, "JUMP", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-120, 120), new Vector2(118, 118), input, TouchActionType.Jump);
+            CreateTouchAction("MeleeBtn", hudPanel.transform, font, "STRIKE", FaultlinePalette.FaultCrimson, FaultlinePalette.PureOffWhite, new Vector2(-260, 120), new Vector2(112, 112), input, TouchActionType.Melee);
+            CreateTouchAction("DashBtn", hudPanel.transform, font, "DASH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-120, 260), new Vector2(104, 104), input, TouchActionType.Dash);
+            CreateTouchAction("LaunchBtn", hudPanel.transform, font, "LAUNCH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-260, 260), new Vector2(108, 108), input, TouchActionType.Kinetic);
+            CreateTouchAction("PulseBtn", hudPanel.transform, font, "PULSE", FaultlinePalette.BrutalistSlate, FaultlinePalette.ConduitCyan, new Vector2(-392, 190), new Vector2(102, 102), input, TouchActionType.Pulse);
+            CreateTouchAction("SlideBtn", hudPanel.transform, font, "SLIDE", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-392, 78), new Vector2(98, 72), input, TouchActionType.Slide);
+            CreateTouchAction("InteractBtn", hudPanel.transform, font, "PURGE", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-260, 392), new Vector2(140, 68), input, TouchActionType.Interact);
+
+            // --- Pause Panel ---
+            GameObject pausePanel = CreatePanel("PausePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.85f));
+            CreateLabel("PauseTitle", pausePanel.transform, font, "PAUSED", 64, FaultlinePalette.PureOffWhite, new Vector2(0, 110), new Vector2(600, 100), TextAnchor.MiddleCenter);
+            Button resumeBtn = CreateUIButton("ResumeButton", pausePanel.transform, font, "RESUME", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(0, 0), new Vector2(280, 74), 28);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(resumeBtn.onClick, hud.OnPausePressed);
+            Button pRestartBtn = CreateUIButton("RestartFromPause", pausePanel.transform, font, "RESTART", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(0, -96), new Vector2(280, 68), 24);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(pRestartBtn.onClick, hud.OnRestartPressed);
+
+            // --- End Panel ---
+            GameObject endPanel = CreatePanel("EndPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.9f));
+            Text endTitle = CreateLabel("EndTitle", endPanel.transform, font, "SECTOR STABILIZED", 64, FaultlinePalette.ResonanceAmber, new Vector2(0, 90), new Vector2(900, 110), TextAnchor.MiddleCenter);
+            Button replayBtn = CreateUIButton("ReplayButton", endPanel.transform, font, "PLAY AGAIN", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(0, -40), new Vector2(300, 78), 28);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(replayBtn.onClick, hud.OnRestartPressed);
+
+            hudPanel.SetActive(false);
+            pausePanel.SetActive(false);
+            endPanel.SetActive(false);
+
+            hud.Configure(playerHealth, abilities, healthBar, energyBar, anchorsText, scoreText, timerText, bestScore, titlePanel, hudPanel, pausePanel, endPanel, endTitle);
+        }
+
+        private static GameObject CreatePanel(string name, Transform parent, Color bg)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            if (bg.a > 0f)
+            {
+                go.AddComponent<Image>().color = bg;
+            }
+            return go;
+        }
+
+        private static Text CreateLabel(string name, Transform parent, Font font, string text, int size, Color color, Vector2 pos, Vector2 dims, TextAnchor align)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = dims;
+            Text t = go.AddComponent<Text>();
+            t.font = font;
+            t.text = text;
+            t.fontSize = size;
+            t.fontStyle = FontStyle.Bold;
+            t.color = color;
+            t.alignment = align;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        private static Button CreateUIButton(string name, Transform parent, Font font, string label, Color bg, Color fg, Vector2 pos, Vector2 dims, int fontSize)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = dims;
+            go.AddComponent<Image>().color = bg;
+            Button btn = go.AddComponent<Button>();
+            CreateLabel("Label", go.transform, font, label, fontSize, fg, Vector2.zero, dims, TextAnchor.MiddleCenter);
+            return btn;
+        }
+
+        private static void CreateTouchAction(string name, Transform parent, Font font, string label, Color bg, Color fg, Vector2 bottomRightOffset, Vector2 dims, FaultlineInputReader input, TouchActionType action)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.anchoredPosition = bottomRightOffset;
+            rt.sizeDelta = dims;
+            Image img = go.AddComponent<Image>();
+            img.color = new Color(bg.r, bg.g, bg.b, 0.85f);
+            CreateLabel("Label", go.transform, font, label, 20, fg, Vector2.zero, dims, TextAnchor.MiddleCenter);
+            go.AddComponent<TouchActionButton>().Bind(input, action);
+        }
+
+        private static Slider CreateSlider(string name, Transform parent, Color fillColor, Vector2 pos, Vector2 dims, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = dims;
+            go.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.18f, 0.82f);
+
+            GameObject fillArea = new GameObject("FillArea");
+            fillArea.transform.SetParent(go.transform, false);
+            RectTransform faRt = fillArea.AddComponent<RectTransform>();
+            faRt.anchorMin = Vector2.zero;
+            faRt.anchorMax = Vector2.one;
+            faRt.offsetMin = new Vector2(3, 3);
+            faRt.offsetMax = new Vector2(-3, -3);
+
+            GameObject fill = new GameObject("Fill");
+            fill.transform.SetParent(fillArea.transform, false);
+            RectTransform fRt = fill.AddComponent<RectTransform>();
+            fRt.anchorMin = Vector2.zero;
+            fRt.anchorMax = Vector2.one;
+            fRt.offsetMin = Vector2.zero;
+            fRt.offsetMax = Vector2.zero;
+            fill.AddComponent<Image>().color = fillColor;
+
+            Slider slider = go.AddComponent<Slider>();
+            slider.interactable = false;
+            slider.fillRect = fRt;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+            return slider;
+        }
+
+        private static void AnchorTop(RectTransform rt, float xAnchor)
+        {
+            rt.anchorMin = new Vector2(xAnchor, 1f);
+            rt.anchorMax = new Vector2(xAnchor, 1f);
         }
 
         private static void SetColor(GameObject go, Color color)

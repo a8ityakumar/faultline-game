@@ -77,6 +77,18 @@ def export_glb(filename):
     )
     print(f"[FAULTLINE] Exported {path} ({os.path.getsize(path):,} bytes)")
 
+    fbx_path = os.path.join(OUT_DIR, os.path.splitext(filename)[0] + ".fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=fbx_path,
+        use_selection=False,
+        apply_scale_options='FBX_SCALE_ALL',
+        axis_forward='-Z',
+        axis_up='Y',
+        bake_space_transform=True,
+        path_mode='AUTO',
+    )
+    print(f"[FAULTLINE] Exported {fbx_path} ({os.path.getsize(fbx_path):,} bytes)")
+
 
 def build_kestrel_runner():
     clear_scene()

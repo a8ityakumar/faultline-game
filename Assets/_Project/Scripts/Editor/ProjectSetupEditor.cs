@@ -90,6 +90,10 @@ namespace Faultline.Editor
                 bool isVault = pillarPositions[i].y < 2f;
                 p.transform.localScale = isVault ? new Vector3(4.5f, 1.15f, 1.4f) : new Vector3(4.5f, pillarPositions[i].y * 2f, 4.5f);
                 SetColor(p, isVault ? FaultlinePalette.ResonanceAmber : FaultlinePalette.BrutalistSlate);
+                if (!isVault)
+                {
+                    AttachFbxVisual(p, "Assets/_Project/Art/Models/brutalist_monolith.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.45f, 0.25f, 0.45f));
+                }
             }
 
             // Elevated parkour skybridges
@@ -106,6 +110,7 @@ namespace Faultline.Editor
                 b.transform.position = bridgePos[i];
                 b.transform.localScale = new Vector3(7.5f, 0.4f, 3.2f);
                 SetColor(b, FaultlinePalette.WeatheredAsh);
+                AttachFbxVisual(b, "Assets/_Project/Art/Models/skybridge_module.fbx", Vector3.zero, new Vector3(0.32f, 1.0f, 0.28f), Quaternion.Euler(0f, 90f, 0f));
             }
 
             // Player (Kestrel-04)
@@ -118,6 +123,7 @@ namespace Faultline.Editor
             cc.center = new Vector3(0f, 1f, 0f);
             cc.height = 1.9f;
             SetColor(player, FaultlinePalette.ConduitCyan);
+            AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one);
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();
@@ -157,6 +163,7 @@ namespace Faultline.Editor
                 a.AddComponent<FaultAnchor>();
                 a.AddComponent<AnomalyFloat>();
                 SetColor(a, FaultlinePalette.FaultCrimson);
+                AttachFbxVisual(a, "Assets/_Project/Art/Models/fault_anchor.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.85f, 0.25f, 0.85f));
 
                 GameObject lightGo = new GameObject($"Anchor_Light_{i + 1}");
                 lightGo.transform.SetParent(a.transform, false);
@@ -176,6 +183,7 @@ namespace Faultline.Editor
                 cube.AddComponent<Rigidbody>();
                 cube.AddComponent<InteractiveProp>();
                 SetColor(cube, FaultlinePalette.ConduitCyan);
+                AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one);
             }
 
             // Enemies
@@ -187,6 +195,7 @@ namespace Faultline.Editor
                 drone.AddComponent<HealthComponent>();
                 drone.AddComponent<SentinelDroneAI>();
                 SetColor(drone, FaultlinePalette.FaultCrimson);
+                AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one);
             }
 
             for (int i = 0; i < 2; i++)
@@ -197,6 +206,7 @@ namespace Faultline.Editor
                 stalker.AddComponent<HealthComponent>();
                 stalker.AddComponent<RiftStalkerAI>();
                 SetColor(stalker, FaultlinePalette.FaultCrimson);
+                AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one);
             }
 
             // Conduit Extraction Gate
@@ -439,6 +449,49 @@ namespace Faultline.Editor
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material mat = new Material(shader) { color = color };
             renderer.sharedMaterial = mat;
+        }
+
+        private static void AttachFbxVisual(GameObject root, string assetPath, Vector3 localPos, Vector3 localScale, Quaternion? localRot = null)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[FAULTLINE] FBX not found at {assetPath}, keeping primitive visual.");
+                return;
+            }
+
+            var placeholderRenderer = root.GetComponent<MeshRenderer>();
+            if (placeholderRenderer != null)
+            {
+                placeholderRenderer.enabled = false;
+            }
+
+            GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            visual.name = "Visual_Model";
+            visual.transform.SetParent(root.transform, false);
+            visual.transform.localPosition = localPos;
+            visual.transform.localRotation = localRot ?? Quaternion.identity;
+            visual.transform.localScale = localScale;
+
+            // Ensure imported materials use URP Lit so nothing turns magenta on Android
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit != null)
+            {
+                foreach (var r in visual.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        if (mats[i] != null && mats[i].shader != urpLit)
+                        {
+                            Color baseCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
+                            Material m = new Material(urpLit) { name = mats[i].name + "_URP", color = baseCol };
+                            mats[i] = m;
+                        }
+                    }
+                    r.sharedMaterials = mats;
+                }
+            }
         }
     }
 }

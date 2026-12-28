@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using Faultline.Core;
 using Faultline.Combat;
 using Faultline.Abilities;
@@ -55,6 +56,7 @@ namespace Faultline.UI
         [SerializeField] private Button resetSaveButton;
 
         private bool _settingsOpen;
+        private float _lastButtonActionTime = -1f;
         private static readonly string[] QualityLabels = { "LOW · 30 FPS", "MEDIUM · 60 FPS", "HIGH · 60 FPS" };
 
         private void Awake()
@@ -103,6 +105,8 @@ namespace Faultline.UI
 
         private void Update()
         {
+            HandleDirectScreenTapFallback();
+
             if (playerHealth != null && healthBar != null)
                 healthBar.value = playerHealth.Normalized;
 
@@ -265,11 +269,78 @@ namespace Faultline.UI
             }
         }
 
-        private static void WireButton(Button btn, UnityEngine.Events.UnityAction action)
+        private void WireButton(Button btn, UnityEngine.Events.UnityAction action)
         {
             if (btn == null) return;
-            btn.onClick.RemoveListener(action);
-            btn.onClick.AddListener(action);
+            btn.onClick.RemoveAllListeners();
+            btn.onClick.AddListener(() =>
+            {
+                if (CanTriggerAction()) action();
+            });
+        }
+
+        private bool CanTriggerAction()
+        {
+            if (Time.unscaledTime - _lastButtonActionTime < 0.25f) return false;
+            _lastButtonActionTime = Time.unscaledTime;
+            return true;
+        }
+
+        /// <summary>
+        /// Bulletproof direct tap/click hit-testing across BOTH Unity Input System
+        /// (Touchscreen/Mouse) and Legacy Input Manager so menu buttons respond on
+        /// every Android device even if EventSystem drops a pointer event.
+        /// </summary>
+        private void HandleDirectScreenTapFallback()
+        {
+            bool pressed = false;
+            Vector2 screenPos = Vector2.zero;
+
+            var ts = Touchscreen.current;
+            if (ts != null && ts.primaryTouch.press.wasPressedThisFrame)
+            {
+                pressed = true;
+                screenPos = ts.primaryTouch.position.ReadValue();
+            }
+            else if (UnityEngine.Input.touchCount > 0 && UnityEngine.Input.GetTouch(0).phase == UnityEngine.TouchPhase.Began)
+            {
+                pressed = true;
+                screenPos = UnityEngine.Input.GetTouch(0).position;
+            }
+            else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                pressed = true;
+                screenPos = Mouse.current.position.ReadValue();
+            }
+            else if (UnityEngine.Input.GetMouseButtonDown(0))
+            {
+                pressed = true;
+                screenPos = UnityEngine.Input.mousePosition;
+            }
+
+            if (!pressed) return;
+
+            if (TryTapButton(playButton, screenPos)) OnPlayPressed();
+            else if (TryTapButton(settingsButton, screenPos)) OnOpenSettings();
+            else if (TryTapButton(settingsBackButton, screenPos)) OnCloseSettings();
+            else if (TryTapButton(qualityButton, screenPos)) OnCycleQuality();
+            else if (TryTapButton(touchToggleButton, screenPos)) OnToggleTouchControls();
+            else if (TryTapButton(resetSaveButton, screenPos)) OnResetSave();
+            else if (TryTapButton(pauseButton, screenPos)) OnPausePressed();
+            else if (TryTapButton(resumeButton, screenPos)) OnPausePressed();
+            else if (TryTapButton(pauseRestartButton, screenPos)) OnRestartPressed();
+            else if (TryTapButton(pauseHomeButton, screenPos)) OnReturnHomePressed();
+            else if (TryTapButton(replayButton, screenPos)) OnRestartPressed();
+            else if (TryTapButton(endHomeButton, screenPos)) OnReturnHomePressed();
+        }
+
+        private bool TryTapButton(Button btn, Vector2 screenPos)
+        {
+            if (btn == null || !btn.gameObject.activeInHierarchy) return false;
+            var rt = btn.transform as RectTransform;
+            if (rt == null) return false;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(rt, screenPos, null)) return false;
+            return CanTriggerAction();
         }
 
         public void ConfigureCore(

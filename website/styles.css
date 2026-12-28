@@ -144,6 +144,28 @@ h1 {
 .btn-primary { background: var(--amber); color: var(--void); }
 .btn-ghost { border: 1px solid var(--border); color: var(--white); background: rgba(255,255,255,0.03); }
 
+.hero-media {
+  margin-top: 2.5rem;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+}
+
+.hero-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-media figcaption {
+  padding: 0.75rem 1.1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
 .stats-grid {
   margin-top: 3.5rem;
   display: grid;

@@ -112,7 +112,7 @@ namespace Faultline.Editor
                 SetColor(p, isVault ? FaultlinePalette.ResonanceAmber : FaultlinePalette.BrutalistSlate);
                 if (!isVault)
                 {
-                    AttachFbxVisual(p, "Assets/_Project/Art/Models/brutalist_monolith.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.45f, 0.25f, 0.45f));
+                    AttachFbxVisual(p, "Assets/_Project/Art/Models/brutalist_monolith.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.45f, 0.25f, 0.45f), Quaternion.Euler(90f, 0f, 0f));
                 }
             }
 
@@ -130,7 +130,7 @@ namespace Faultline.Editor
                 b.transform.position = bridgePos[i];
                 b.transform.localScale = new Vector3(7.5f, 0.4f, 3.2f);
                 SetColor(b, FaultlinePalette.WeatheredAsh);
-                AttachFbxVisual(b, "Assets/_Project/Art/Models/skybridge_module.fbx", Vector3.zero, new Vector3(0.32f, 1.0f, 0.28f), Quaternion.Euler(0f, 90f, 0f));
+                AttachFbxVisual(b, "Assets/_Project/Art/Models/skybridge_module.fbx", Vector3.zero, new Vector3(0.32f, 1.0f, 0.28f), Quaternion.Euler(90f, 90f, 0f));
             }
 
             // Player (Kestrel-04)
@@ -143,7 +143,7 @@ namespace Faultline.Editor
             cc.center = new Vector3(0f, 1f, 0f);
             cc.height = 1.9f;
             SetColor(player, FaultlinePalette.ConduitCyan);
-            AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one);
+            AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();
@@ -184,7 +184,7 @@ namespace Faultline.Editor
                 a.AddComponent<FaultAnchor>();
                 a.AddComponent<AnomalyFloat>();
                 SetColor(a, FaultlinePalette.FaultCrimson);
-                AttachFbxVisual(a, "Assets/_Project/Art/Models/fault_anchor.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.85f, 0.25f, 0.85f));
+                AttachFbxVisual(a, "Assets/_Project/Art/Models/fault_anchor.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.85f, 0.25f, 0.85f), Quaternion.Euler(90f, 0f, 0f));
 
                 GameObject lightGo = new GameObject($"Anchor_Light_{i + 1}");
                 lightGo.transform.SetParent(a.transform, false);
@@ -204,7 +204,7 @@ namespace Faultline.Editor
                 cube.AddComponent<Rigidbody>();
                 cube.AddComponent<InteractiveProp>();
                 SetColor(cube, FaultlinePalette.ConduitCyan);
-                AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one);
+                AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
             // Enemies (spaced out for a fair, readable opening)
@@ -216,7 +216,7 @@ namespace Faultline.Editor
                 drone.AddComponent<HealthComponent>();
                 drone.AddComponent<SentinelDroneAI>();
                 SetColor(drone, FaultlinePalette.FaultCrimson);
-                AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one);
+                AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
             for (int i = 0; i < 2; i++)
@@ -227,7 +227,7 @@ namespace Faultline.Editor
                 stalker.AddComponent<HealthComponent>();
                 stalker.AddComponent<RiftStalkerAI>();
                 SetColor(stalker, FaultlinePalette.FaultCrimson);
-                AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one);
+                AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
             // Conduit Extraction Gate
@@ -281,7 +281,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.5-alpha  ·  BALANCED COMBAT", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.6-alpha  ·  UPRIGHT MODELS + BALANCED", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));

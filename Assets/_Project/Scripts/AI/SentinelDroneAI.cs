@@ -12,18 +12,19 @@ namespace Faultline.AI
     {
         [Header("Drone Flight")]
         [SerializeField] private float hoverHeight = 3.2f;
-        [SerializeField] private float orbitDistance = 9.5f;
-        [SerializeField] private float moveSpeed = 4.6f;
-        [SerializeField] private float strafeSpeed = 1.8f;
+        [SerializeField] private float orbitDistance = 12.5f;
+        [SerializeField] private float moveSpeed = 1.7f;
+        [SerializeField] private float strafeSpeed = 0.45f;
 
         private float _orbitPhase;
 
         protected override void Awake()
         {
             base.Awake();
-            attackRange = 16f;
-            attackDamage = 9f;
-            attackCooldown = 2.0f;
+            detectionRange = 18f;
+            attackRange = 14f;
+            attackDamage = 4f;
+            attackCooldown = 4.2f;
             _orbitPhase = Random.Range(0f, Mathf.PI * 2f);
         }
 

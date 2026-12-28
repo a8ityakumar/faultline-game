@@ -150,6 +150,7 @@ namespace Faultline.Editor
             var parkour = player.AddComponent<ParkourSystem>();
             var abilities = player.AddComponent<SupernaturalAbilities>();
             var health = player.AddComponent<HealthComponent>();
+            health.ConfigurePlayerSurvivability(150f, 0.55f, 4.0f, 6.0f);
             var combat = player.AddComponent<PlayerCombat>();
 
             // Camera rig
@@ -206,12 +207,12 @@ namespace Faultline.Editor
                 AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one);
             }
 
-            // Enemies
+            // Enemies (spaced out for a fair, readable opening)
             for (int i = 0; i < 3; i++)
             {
                 GameObject drone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 drone.name = $"Sentinel_Drone_{i + 1}";
-                drone.transform.position = new Vector3(-12f + i * 12f, 4f, 16f);
+                drone.transform.position = new Vector3(-18f + i * 18f, 4.2f, 24f);
                 drone.AddComponent<HealthComponent>();
                 drone.AddComponent<SentinelDroneAI>();
                 SetColor(drone, FaultlinePalette.FaultCrimson);
@@ -222,7 +223,7 @@ namespace Faultline.Editor
             {
                 GameObject stalker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 stalker.name = $"Rift_Stalker_{i + 1}";
-                stalker.transform.position = new Vector3(-8f + i * 16f, 1f, -12f);
+                stalker.transform.position = new Vector3(-14f + i * 28f, 1f, -20f);
                 stalker.AddComponent<HealthComponent>();
                 stalker.AddComponent<RiftStalkerAI>();
                 SetColor(stalker, FaultlinePalette.FaultCrimson);
@@ -280,7 +281,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.4-alpha  ·  SIMPLE LIT + HDR OFF", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.5-alpha  ·  BALANCED COMBAT", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));

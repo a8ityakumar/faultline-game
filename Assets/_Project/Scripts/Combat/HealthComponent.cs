@@ -21,6 +21,8 @@ namespace Faultline.Combat
     {
         [SerializeField] private float maxHealth = 100f;
         [SerializeField] private float invulnerabilitySeconds = 0.1f;
+        [SerializeField] private float regenDelaySeconds = 0f;
+        [SerializeField] private float regenPerSecond = 0f;
 
         public float CurrentHealth { get; private set; }
         public float MaxHealth => maxHealth;
@@ -36,6 +38,24 @@ namespace Faultline.Combat
         private void Awake()
         {
             CurrentHealth = maxHealth;
+        }
+
+        private void Update()
+        {
+            if (IsDead || regenPerSecond <= 0f || CurrentHealth >= maxHealth) return;
+            if (Time.time - _lastHitTime >= regenDelaySeconds)
+            {
+                Heal(regenPerSecond * Time.deltaTime);
+            }
+        }
+
+        public void ConfigurePlayerSurvivability(float hp, float invuln, float regenDelay, float regenRate)
+        {
+            maxHealth = hp;
+            CurrentHealth = hp;
+            invulnerabilitySeconds = invuln;
+            regenDelaySeconds = regenDelay;
+            regenPerSecond = regenRate;
         }
 
         public void ApplyDamage(DamageInfo info)

@@ -11,7 +11,7 @@ namespace Faultline.AI
     /// </summary>
     public class RiftStalkerAI : EnemyBase
     {
-        [SerializeField] private float chaseSpeed = 5.4f;
+        [SerializeField] private float chaseSpeed = 2.0f;
         private NavMeshAgent _agent;
 
         protected override void Awake()
@@ -19,9 +19,10 @@ namespace Faultline.AI
             base.Awake();
             _agent = GetComponent<NavMeshAgent>();
             if (_agent != null) _agent.speed = chaseSpeed;
+            detectionRange = 16f;
             attackRange = 2.1f;
-            attackDamage = 14f;
-            attackCooldown = 1.25f;
+            attackDamage = 5f;
+            attackCooldown = 2.8f;
         }
 
         private void Update()

@@ -13,6 +13,7 @@ namespace Faultline.Save
         public int victories;
         public float musicVolume = 0.7f;
         public float sfxVolume = 0.85f;
+        public int qualityLevel = 1; // 0 = Low 30FPS, 1 = Med 60FPS, 2 = High 60FPS
         public bool touchControlsEnabled = true;
     }
 

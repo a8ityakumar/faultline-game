@@ -233,10 +233,10 @@ namespace Faultline.Editor
 
         private static void BuildMobileHUD(FaultlineInputReader input, HealthComponent playerHealth, SupernaturalAbilities abilities)
         {
-            // EventSystem with InputSystemUIInputModule
+            // EventSystem with StandaloneInputModule (works unconditionally with activeInputHandler: Both on Android & Desktop)
             GameObject es = new GameObject("EventSystem");
             es.AddComponent<EventSystem>();
-            es.AddComponent<InputSystemUIInputModule>();
+            es.AddComponent<StandaloneInputModule>();
 
             // Root Canvas
             GameObject canvasGo = new GameObject("FAULTLINE_Canvas");
@@ -251,28 +251,39 @@ namespace Faultline.Editor
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-            // --- Title Panel ---
-            GameObject titlePanel = CreatePanel("TitlePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
-            CreateLabel("TitleText", titlePanel.transform, font, "FAULTLINE", 92, FaultlinePalette.ResonanceAmber, new Vector2(0, 120), new Vector2(900, 140), TextAnchor.MiddleCenter);
-            CreateLabel("SubtitleText", titlePanel.transform, font, "ANOMALIES OF THE SEVERED BUREAU", 28, FaultlinePalette.PureOffWhite, new Vector2(0, 28), new Vector2(900, 60), TextAnchor.MiddleCenter);
-            Text bestScore = CreateLabel("BestScoreText", titlePanel.transform, font, "BEST 0", 24, FaultlinePalette.ConduitCyan, new Vector2(0, -34), new Vector2(500, 48), TextAnchor.MiddleCenter);
-            Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(0, -135), new Vector2(300, 84), 32);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(playBtn.onClick, hud.OnPlayPressed);
+            // --- Home Page (TitlePanel) ---
+            GameObject titlePanel = CreatePanel("TitlePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.72f));
+            CreateLabel("BadgeText", titlePanel.transform, font, "SECTOR 01  ·  ATRIUM BREACH", 20, FaultlinePalette.ConduitCyan, new Vector2(0, 210), new Vector2(700, 40), TextAnchor.MiddleCenter);
+            CreateLabel("TitleText", titlePanel.transform, font, "FAULTLINE", 104, FaultlinePalette.ResonanceAmber, new Vector2(0, 125), new Vector2(1000, 140), TextAnchor.MiddleCenter);
+            CreateLabel("SubtitleText", titlePanel.transform, font, "ANOMALIES OF THE SEVERED BUREAU", 28, FaultlinePalette.PureOffWhite, new Vector2(0, 32), new Vector2(960, 56), TextAnchor.MiddleCenter);
+            Text bestScore = CreateLabel("BestScoreText", titlePanel.transform, font, "BEST 0  ·  TIME --:--  ·  RUNS 0", 24, FaultlinePalette.ConduitCyan, new Vector2(0, -32), new Vector2(760, 44), TextAnchor.MiddleCenter);
+            Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
+            Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
+            CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
+
+            // --- Settings Page (SettingsPanel) ---
+            GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
+            CreateLabel("SettingsTitle", settingsPanel.transform, font, "SETTINGS", 66, FaultlinePalette.ResonanceAmber, new Vector2(0, 260), new Vector2(700, 96), TextAnchor.MiddleCenter);
+
+            CreateLabel("VolLabel", settingsPanel.transform, font, "AUDIO VOLUME", 26, FaultlinePalette.PureOffWhite, new Vector2(-240, 120), new Vector2(320, 48), TextAnchor.MiddleLeft);
+            Slider volumeSlider = CreateSlider("VolumeSlider", settingsPanel.transform, FaultlinePalette.ConduitCyan, new Vector2(80, 120), new Vector2(420, 34), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            volumeSlider.interactable = true;
+            volumeSlider.value = 0.85f;
+            Text volumeValueText = CreateLabel("VolValue", settingsPanel.transform, font, "85%", 26, FaultlinePalette.ConduitCyan, new Vector2(360, 120), new Vector2(120, 48), TextAnchor.MiddleLeft);
+
+            CreateLabel("QualLabel", settingsPanel.transform, font, "GRAPHICS & FPS", 26, FaultlinePalette.PureOffWhite, new Vector2(-240, 25), new Vector2(320, 48), TextAnchor.MiddleLeft);
+            Button qualityBtn = CreateUIButton("QualityButton", settingsPanel.transform, font, "MEDIUM · 60 FPS", FaultlinePalette.BrutalistSlate, FaultlinePalette.ResonanceAmber, new Vector2(120, 25), new Vector2(360, 68), 24);
+            Text qualityLabel = qualityBtn.GetComponentInChildren<Text>();
+
+            CreateLabel("TouchLabel", settingsPanel.transform, font, "MOBILE HUD", 26, FaultlinePalette.PureOffWhite, new Vector2(-240, -70), new Vector2(320, 48), TextAnchor.MiddleLeft);
+            Button touchBtn = CreateUIButton("TouchToggleButton", settingsPanel.transform, font, "TOUCH: ON", FaultlinePalette.BrutalistSlate, FaultlinePalette.ConduitCyan, new Vector2(120, -70), new Vector2(360, 68), 24);
+            Text touchLabel = touchBtn.GetComponentInChildren<Text>();
+
+            Button resetSaveBtn = CreateUIButton("ResetSaveButton", settingsPanel.transform, font, "RESET BEST SCORE", new Color(0.32f, 0.14f, 0.16f, 1f), FaultlinePalette.PureOffWhite, new Vector2(-170, -210), new Vector2(320, 74), 22);
+            Button settingsBackBtn = CreateUIButton("SettingsBackButton", settingsPanel.transform, font, "BACK", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(190, -210), new Vector2(280, 74), 28);
 
             // --- Active HUD Panel ---
             GameObject hudPanel = CreatePanel("HUDPanel", canvasGo.transform, new Color(0f, 0f, 0f, 0f));
-
-            // Right-half camera drag zone (behind buttons)
-            GameObject lookZone = new GameObject("CameraTouchZone");
-            lookZone.transform.SetParent(hudPanel.transform, false);
-            RectTransform lzRt = lookZone.AddComponent<RectTransform>();
-            lzRt.anchorMin = new Vector2(0.45f, 0f);
-            lzRt.anchorMax = new Vector2(1f, 0.88f);
-            lzRt.offsetMin = Vector2.zero;
-            lzRt.offsetMax = Vector2.zero;
-            Image lzImg = lookZone.AddComponent<Image>();
-            lzImg.color = new Color(0f, 0f, 0f, 0f);
-            lookZone.AddComponent<CameraTouchZone>().Bind(input);
 
             // Top-left Health & Energy bars
             Slider healthBar = CreateSlider("HealthBar", hudPanel.transform, FaultlinePalette.FaultCrimson, new Vector2(220, -50), new Vector2(340, 26), new Vector2(0, 1), new Vector2(0, 1));
@@ -289,11 +300,25 @@ namespace Faultline.Editor
             AnchorTop(timerText.rectTransform, 1f);
             Button pauseBtn = CreateUIButton("PauseButton", hudPanel.transform, font, "II", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-56, -58), new Vector2(68, 68), 26);
             AnchorTop(pauseBtn.GetComponent<RectTransform>(), 1f);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(pauseBtn.onClick, hud.OnPausePressed);
+
+            // Toggleable Touch Controls Group
+            GameObject touchGroup = CreatePanel("TouchControlsGroup", hudPanel.transform, new Color(0f, 0f, 0f, 0f));
+
+            // Right-half camera drag zone (behind buttons)
+            GameObject lookZone = new GameObject("CameraTouchZone");
+            lookZone.transform.SetParent(touchGroup.transform, false);
+            RectTransform lzRt = lookZone.AddComponent<RectTransform>();
+            lzRt.anchorMin = new Vector2(0.45f, 0f);
+            lzRt.anchorMax = new Vector2(1f, 0.88f);
+            lzRt.offsetMin = Vector2.zero;
+            lzRt.offsetMax = Vector2.zero;
+            Image lzImg = lookZone.AddComponent<Image>();
+            lzImg.color = new Color(0f, 0f, 0f, 0f);
+            lookZone.AddComponent<CameraTouchZone>().Bind(input);
 
             // Bottom-left Virtual Joystick
             GameObject joyBg = new GameObject("VirtualJoystick");
-            joyBg.transform.SetParent(hudPanel.transform, false);
+            joyBg.transform.SetParent(touchGroup.transform, false);
             RectTransform jRt = joyBg.AddComponent<RectTransform>();
             jRt.anchorMin = new Vector2(0f, 0f);
             jRt.anchorMax = new Vector2(0f, 0f);
@@ -314,33 +339,35 @@ namespace Faultline.Editor
             vj.ConfigureVisuals(jRt, kRt, 72f);
 
             // Bottom-right Action Cluster
-            CreateTouchAction("JumpBtn", hudPanel.transform, font, "JUMP", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-120, 120), new Vector2(118, 118), input, TouchActionType.Jump);
-            CreateTouchAction("MeleeBtn", hudPanel.transform, font, "STRIKE", FaultlinePalette.FaultCrimson, FaultlinePalette.PureOffWhite, new Vector2(-260, 120), new Vector2(112, 112), input, TouchActionType.Melee);
-            CreateTouchAction("DashBtn", hudPanel.transform, font, "DASH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-120, 260), new Vector2(104, 104), input, TouchActionType.Dash);
-            CreateTouchAction("LaunchBtn", hudPanel.transform, font, "LAUNCH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-260, 260), new Vector2(108, 108), input, TouchActionType.Kinetic);
-            CreateTouchAction("PulseBtn", hudPanel.transform, font, "PULSE", FaultlinePalette.BrutalistSlate, FaultlinePalette.ConduitCyan, new Vector2(-392, 190), new Vector2(102, 102), input, TouchActionType.Pulse);
-            CreateTouchAction("SlideBtn", hudPanel.transform, font, "SLIDE", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-392, 78), new Vector2(98, 72), input, TouchActionType.Slide);
-            CreateTouchAction("InteractBtn", hudPanel.transform, font, "PURGE", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-260, 392), new Vector2(140, 68), input, TouchActionType.Interact);
+            CreateTouchAction("JumpBtn", touchGroup.transform, font, "JUMP", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-120, 120), new Vector2(118, 118), input, TouchActionType.Jump);
+            CreateTouchAction("MeleeBtn", touchGroup.transform, font, "STRIKE", FaultlinePalette.FaultCrimson, FaultlinePalette.PureOffWhite, new Vector2(-260, 120), new Vector2(112, 112), input, TouchActionType.Melee);
+            CreateTouchAction("DashBtn", touchGroup.transform, font, "DASH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-120, 260), new Vector2(104, 104), input, TouchActionType.Dash);
+            CreateTouchAction("LaunchBtn", touchGroup.transform, font, "LAUNCH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-260, 260), new Vector2(108, 108), input, TouchActionType.Kinetic);
+            CreateTouchAction("PulseBtn", touchGroup.transform, font, "PULSE", FaultlinePalette.BrutalistSlate, FaultlinePalette.ConduitCyan, new Vector2(-392, 190), new Vector2(102, 102), input, TouchActionType.Pulse);
+            CreateTouchAction("SlideBtn", touchGroup.transform, font, "SLIDE", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-392, 78), new Vector2(98, 72), input, TouchActionType.Slide);
+            CreateTouchAction("InteractBtn", touchGroup.transform, font, "PURGE", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-260, 392), new Vector2(140, 68), input, TouchActionType.Interact);
 
             // --- Pause Panel ---
-            GameObject pausePanel = CreatePanel("PausePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.85f));
-            CreateLabel("PauseTitle", pausePanel.transform, font, "PAUSED", 64, FaultlinePalette.PureOffWhite, new Vector2(0, 110), new Vector2(600, 100), TextAnchor.MiddleCenter);
-            Button resumeBtn = CreateUIButton("ResumeButton", pausePanel.transform, font, "RESUME", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(0, 0), new Vector2(280, 74), 28);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(resumeBtn.onClick, hud.OnPausePressed);
-            Button pRestartBtn = CreateUIButton("RestartFromPause", pausePanel.transform, font, "RESTART", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(0, -96), new Vector2(280, 68), 24);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(pRestartBtn.onClick, hud.OnRestartPressed);
+            GameObject pausePanel = CreatePanel("PausePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.88f));
+            CreateLabel("PauseTitle", pausePanel.transform, font, "PAUSED", 64, FaultlinePalette.PureOffWhite, new Vector2(0, 150), new Vector2(600, 100), TextAnchor.MiddleCenter);
+            Button resumeBtn = CreateUIButton("ResumeButton", pausePanel.transform, font, "RESUME", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(0, 30), new Vector2(300, 74), 28);
+            Button pRestartBtn = CreateUIButton("RestartFromPause", pausePanel.transform, font, "RESTART", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(0, -64), new Vector2(300, 70), 24);
+            Button pHomeBtn = CreateUIButton("HomeFromPause", pausePanel.transform, font, "HOME", FaultlinePalette.BrutalistSlate, FaultlinePalette.ResonanceAmber, new Vector2(0, -154), new Vector2(300, 70), 24);
 
             // --- End Panel ---
             GameObject endPanel = CreatePanel("EndPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.9f));
-            Text endTitle = CreateLabel("EndTitle", endPanel.transform, font, "SECTOR STABILIZED", 64, FaultlinePalette.ResonanceAmber, new Vector2(0, 90), new Vector2(900, 110), TextAnchor.MiddleCenter);
-            Button replayBtn = CreateUIButton("ReplayButton", endPanel.transform, font, "PLAY AGAIN", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(0, -40), new Vector2(300, 78), 28);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(replayBtn.onClick, hud.OnRestartPressed);
+            Text endTitle = CreateLabel("EndTitle", endPanel.transform, font, "SECTOR STABILIZED", 64, FaultlinePalette.ResonanceAmber, new Vector2(0, 110), new Vector2(900, 110), TextAnchor.MiddleCenter);
+            Button replayBtn = CreateUIButton("ReplayButton", endPanel.transform, font, "PLAY AGAIN", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-165, -40), new Vector2(290, 78), 28);
+            Button endHomeBtn = CreateUIButton("HomeFromEnd", endPanel.transform, font, "HOME", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(165, -40), new Vector2(290, 78), 28);
 
+            settingsPanel.SetActive(false);
             hudPanel.SetActive(false);
             pausePanel.SetActive(false);
             endPanel.SetActive(false);
 
-            hud.Configure(playerHealth, abilities, healthBar, energyBar, anchorsText, scoreText, timerText, bestScore, titlePanel, hudPanel, pausePanel, endPanel, endTitle);
+            hud.ConfigureCore(playerHealth, abilities, healthBar, energyBar, anchorsText, scoreText, timerText, bestScore, titlePanel, settingsPanel, hudPanel, touchGroup, pausePanel, endPanel, endTitle);
+            hud.ConfigureButtons(playBtn, settingsBtn, settingsBackBtn, pauseBtn, resumeBtn, pRestartBtn, pHomeBtn, replayBtn, endHomeBtn);
+            hud.ConfigureSettings(volumeSlider, volumeValueText, qualityBtn, qualityLabel, touchBtn, touchLabel, resetSaveBtn);
         }
 
         private static GameObject CreatePanel(string name, Transform parent, Color bg)

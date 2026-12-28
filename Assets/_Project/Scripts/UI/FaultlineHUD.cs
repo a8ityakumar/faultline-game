@@ -8,8 +8,8 @@ using Faultline.Save;
 namespace Faultline.UI
 {
     /// <summary>
-    /// Lightweight runtime HUD & state overlay (Title, Playing, Paused, Victory, Defeated)
-    /// designed to stay crisp on both mobile aspect ratios and desktop screens.
+    /// Full runtime Home Page, Settings menu, HUD, Pause, and Victory/Defeat overlay.
+    /// Wires button listeners dynamically in Awake so Android touch always works.
     /// </summary>
     public class FaultlineHUD : MonoBehaviour
     {
@@ -27,22 +27,70 @@ namespace Faultline.UI
 
         [Header("State Panels")]
         [SerializeField] private GameObject titlePanel;
+        [SerializeField] private GameObject settingsPanel;
         [SerializeField] private GameObject hudPanel;
+        [SerializeField] private GameObject touchControlsGroup;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject endPanel;
         [SerializeField] private Text endTitleText;
 
+        [Header("Buttons")]
+        [SerializeField] private Button playButton;
+        [SerializeField] private Button settingsButton;
+        [SerializeField] private Button settingsBackButton;
+        [SerializeField] private Button pauseButton;
+        [SerializeField] private Button resumeButton;
+        [SerializeField] private Button pauseRestartButton;
+        [SerializeField] private Button pauseHomeButton;
+        [SerializeField] private Button replayButton;
+        [SerializeField] private Button endHomeButton;
+
+        [Header("Settings Controls")]
+        [SerializeField] private Slider volumeSlider;
+        [SerializeField] private Text volumeValueText;
+        [SerializeField] private Button qualityButton;
+        [SerializeField] private Text qualityLabelText;
+        [SerializeField] private Button touchToggleButton;
+        [SerializeField] private Text touchToggleLabelText;
+        [SerializeField] private Button resetSaveButton;
+
+        private bool _settingsOpen;
+        private static readonly string[] QualityLabels = { "LOW · 30 FPS", "MEDIUM · 60 FPS", "HIGH · 60 FPS" };
+
+        private void Awake()
+        {
+            // Runtime-wire every button so clicks/taps work unconditionally on Android & Desktop
+            WireButton(playButton, OnPlayPressed);
+            WireButton(settingsButton, OnOpenSettings);
+            WireButton(settingsBackButton, OnCloseSettings);
+            WireButton(pauseButton, OnPausePressed);
+            WireButton(resumeButton, OnPausePressed);
+            WireButton(pauseRestartButton, OnRestartPressed);
+            WireButton(pauseHomeButton, OnReturnHomePressed);
+            WireButton(replayButton, OnRestartPressed);
+            WireButton(endHomeButton, OnReturnHomePressed);
+
+            WireButton(qualityButton, OnCycleQuality);
+            WireButton(touchToggleButton, OnToggleTouchControls);
+            WireButton(resetSaveButton, OnResetSave);
+
+            if (volumeSlider != null)
+            {
+                volumeSlider.onValueChanged.RemoveListener(OnVolumeChanged);
+                volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
+            }
+        }
+
         private void Start()
         {
+            ApplySavedSettings();
+
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnStateChanged += HandleStateChanged;
                 HandleStateChanged(GameManager.Instance.State);
             }
-            if (bestScoreText != null)
-            {
-                bestScoreText.text = $"BEST {SaveSystem.Load().highScore}";
-            }
+            RefreshHomeStats();
         }
 
         private void OnDestroy()
@@ -77,15 +125,154 @@ namespace Faultline.UI
             }
         }
 
-        public void OnPlayPressed() => GameManager.Instance?.StartRun();
+        public void OnPlayPressed()
+        {
+            _settingsOpen = false;
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            playerHealth?.ResetHealth();
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StartRun();
+            }
+            else
+            {
+                if (titlePanel != null) titlePanel.SetActive(false);
+                if (hudPanel != null) hudPanel.SetActive(true);
+            }
+        }
+
+        public void OnOpenSettings()
+        {
+            _settingsOpen = true;
+            if (titlePanel != null) titlePanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(true);
+            ApplySavedSettings();
+        }
+
+        public void OnCloseSettings()
+        {
+            _settingsOpen = false;
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (titlePanel != null) titlePanel.SetActive(true);
+            RefreshHomeStats();
+        }
+
         public void OnPausePressed() => GameManager.Instance?.TogglePause();
+
         public void OnRestartPressed()
         {
+            _settingsOpen = false;
             playerHealth?.ResetHealth();
             GameManager.Instance?.StartRun();
         }
 
-        public void Configure(
+        public void OnReturnHomePressed()
+        {
+            _settingsOpen = false;
+            Time.timeScale = 1f;
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (endPanel != null) endPanel.SetActive(false);
+            if (hudPanel != null) hudPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (titlePanel != null) titlePanel.SetActive(true);
+            RefreshHomeStats();
+            if (GameManager.Instance != null)
+            {
+                // Return cleanly to Title state if supported
+                GameManager.Instance.ReturnToTitle();
+            }
+        }
+
+        public void OnVolumeChanged(float value)
+        {
+            var data = SaveSystem.Load();
+            data.sfxVolume = Mathf.Clamp01(value);
+            SaveSystem.Save(data);
+            AudioListener.volume = data.sfxVolume;
+            if (volumeValueText != null)
+                volumeValueText.text = $"{Mathf.RoundToInt(data.sfxVolume * 100f)}%";
+        }
+
+        public void OnCycleQuality()
+        {
+            var data = SaveSystem.Load();
+            data.qualityLevel = (data.qualityLevel + 1) % QualityLabels.Length;
+            SaveSystem.Save(data);
+            ApplySavedSettings();
+        }
+
+        public void OnToggleTouchControls()
+        {
+            var data = SaveSystem.Load();
+            data.touchControlsEnabled = !data.touchControlsEnabled;
+            SaveSystem.Save(data);
+            ApplySavedSettings();
+        }
+
+        public void OnResetSave()
+        {
+            var data = SaveSystem.Load();
+            data.highScore = 0;
+            data.bestTimeSeconds = 0f;
+            data.totalRuns = 0;
+            data.victories = 0;
+            SaveSystem.Save(data);
+            RefreshHomeStats();
+        }
+
+        private void ApplySavedSettings()
+        {
+            var data = SaveSystem.Load();
+            AudioListener.volume = Mathf.Clamp01(data.sfxVolume);
+            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(data.sfxVolume);
+            if (volumeValueText != null) volumeValueText.text = $"{Mathf.RoundToInt(data.sfxVolume * 100f)}%";
+
+            int q = Mathf.Clamp(data.qualityLevel, 0, QualityLabels.Length - 1);
+            Application.targetFrameRate = q == 0 ? 30 : 60;
+            if (QualitySettings.names.Length > 0)
+            {
+                QualitySettings.SetQualityLevel(Mathf.Clamp(q, 0, QualitySettings.names.Length - 1), false);
+            }
+            if (qualityLabelText != null) qualityLabelText.text = QualityLabels[q];
+
+            if (touchControlsGroup != null) touchControlsGroup.SetActive(data.touchControlsEnabled);
+            if (touchToggleLabelText != null) touchToggleLabelText.text = data.touchControlsEnabled ? "TOUCH: ON" : "TOUCH: OFF";
+        }
+
+        private void RefreshHomeStats()
+        {
+            var data = SaveSystem.Load();
+            if (bestScoreText != null)
+            {
+                string timeStr = data.bestTimeSeconds > 0f
+                    ? $"{Mathf.FloorToInt(data.bestTimeSeconds / 60f):00}:{Mathf.FloorToInt(data.bestTimeSeconds % 60f):00}"
+                    : "--:--";
+                bestScoreText.text = $"BEST {data.highScore}  ·  TIME {timeStr}  ·  RUNS {data.totalRuns}";
+            }
+        }
+
+        private void HandleStateChanged(GameState state)
+        {
+            if (titlePanel != null) titlePanel.SetActive(state == GameState.Title && !_settingsOpen);
+            if (settingsPanel != null) settingsPanel.SetActive(state == GameState.Title && _settingsOpen);
+            if (hudPanel != null) hudPanel.SetActive(state == GameState.Playing);
+            if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
+            bool ended = state == GameState.Victory || state == GameState.Defeated;
+            if (endPanel != null) endPanel.SetActive(ended);
+            if (ended && endTitleText != null)
+            {
+                endTitleText.text = state == GameState.Victory ? "SECTOR STABILIZED" : "SIGNAL LOST";
+            }
+        }
+
+        private static void WireButton(Button btn, UnityEngine.Events.UnityAction action)
+        {
+            if (btn == null) return;
+            btn.onClick.RemoveListener(action);
+            btn.onClick.AddListener(action);
+        }
+
+        public void ConfigureCore(
             HealthComponent hp,
             SupernaturalAbilities ab,
             Slider hpBar,
@@ -95,7 +282,9 @@ namespace Faultline.UI
             Text timer,
             Text bestScore,
             GameObject title,
+            GameObject settings,
             GameObject hud,
+            GameObject touchGroup,
             GameObject pause,
             GameObject end,
             Text endTitle)
@@ -109,23 +298,52 @@ namespace Faultline.UI
             timerText = timer;
             bestScoreText = bestScore;
             titlePanel = title;
+            settingsPanel = settings;
             hudPanel = hud;
+            touchControlsGroup = touchGroup;
             pausePanel = pause;
             endPanel = end;
             endTitleText = endTitle;
         }
 
-        private void HandleStateChanged(GameState state)
+        public void ConfigureButtons(
+            Button play,
+            Button settingsBtn,
+            Button settingsBack,
+            Button pauseBtn,
+            Button resumeBtn,
+            Button pauseRestart,
+            Button pauseHome,
+            Button replayBtn,
+            Button endHome)
         {
-            if (titlePanel != null) titlePanel.SetActive(state == GameState.Title);
-            if (hudPanel != null) hudPanel.SetActive(state == GameState.Playing);
-            if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
-            bool ended = state == GameState.Victory || state == GameState.Defeated;
-            if (endPanel != null) endPanel.SetActive(ended);
-            if (ended && endTitleText != null)
-            {
-                endTitleText.text = state == GameState.Victory ? "SECTOR STABILIZED" : "SIGNAL LOST";
-            }
+            playButton = play;
+            settingsButton = settingsBtn;
+            settingsBackButton = settingsBack;
+            pauseButton = pauseBtn;
+            resumeButton = resumeBtn;
+            pauseRestartButton = pauseRestart;
+            pauseHomeButton = pauseHome;
+            replayButton = replayBtn;
+            endHomeButton = endHome;
+        }
+
+        public void ConfigureSettings(
+            Slider volSlider,
+            Text volText,
+            Button qualBtn,
+            Text qualText,
+            Button touchBtn,
+            Text touchText,
+            Button resetBtn)
+        {
+            volumeSlider = volSlider;
+            volumeValueText = volText;
+            qualityButton = qualBtn;
+            qualityLabelText = qualText;
+            touchToggleButton = touchBtn;
+            touchToggleLabelText = touchText;
+            resetSaveButton = resetBtn;
         }
     }
 }

@@ -95,6 +95,13 @@ namespace Faultline.Core
             }
         }
 
+        public void ReturnToTitle()
+        {
+            _inHitstop = false;
+            Time.timeScale = 1f;
+            SetState(GameState.Title);
+        }
+
         public void RegisterAnchorStabilized()
         {
             StabilizedAnchors = Mathf.Min(StabilizedAnchors + 1, requiredAnchors);

@@ -22,7 +22,9 @@ namespace Faultline.Core
                 return;
             }
             Instance = this;
-            _shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            _shader = Shader.Find("Universal Render Pipeline/Simple Lit")
+                      ?? Shader.Find("Universal Render Pipeline/Unlit")
+                      ?? Shader.Find("Standard");
         }
 
         public void SpawnShockwave(Vector3 position, Color color, float maxScale = 7.5f, float duration = 0.36f)

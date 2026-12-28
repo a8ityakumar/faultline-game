@@ -52,20 +52,30 @@ namespace Faultline.Editor
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Lighting & brutalist atmosphere
+            // Lighting & brutalist atmosphere (bright enough for crisp mobile readability)
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.014f;
+            RenderSettings.fogDensity = 0.008f;
             RenderSettings.fogColor = FaultlinePalette.ConcreteVoid;
-            RenderSettings.ambientLight = FaultlinePalette.BrutalistSlate;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.42f, 0.46f, 0.54f, 1f);
 
             GameObject sunGo = new GameObject("Directional_KeyLight");
             Light sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = FaultlinePalette.ResonanceAmber;
-            sun.intensity = 1.65f;
+            sun.intensity = 2.1f;
             sun.shadows = LightShadows.Soft;
-            sunGo.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+
+            // Fill light from opposite side so shadowed faces never turn pitch black
+            GameObject fillGo = new GameObject("Directional_FillLight");
+            Light fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.color = new Color(0.55f, 0.72f, 0.92f, 1f);
+            fill.intensity = 0.85f;
+            fill.shadows = LightShadows.None;
+            fillGo.transform.rotation = Quaternion.Euler(28f, 145f, 0f);
 
             // Systems
             GameObject sys = new GameObject("_FAULTLINE_Systems");
@@ -73,6 +83,7 @@ namespace Faultline.Editor
             sys.AddComponent<AdaptivePerformanceScaler>();
             sys.AddComponent<EnemyWaveSpawner>();
             sys.AddComponent<VfxBurstSystem>();
+            sys.AddComponent<RuntimeMaterialFix>();
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
@@ -269,7 +280,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.3-alpha  ·  URP + SAVED MATS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.4-alpha  ·  SIMPLE LIT + HDR OFF", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -507,6 +518,40 @@ namespace Faultline.Editor
                 AssetDatabase.CreateAsset(urpAsset, urpPath);
             }
 
+            // Disable HDR & MSAA for maximum Android Vulkan/GLES3 compatibility and 60 FPS
+            urpAsset.supportsHDR = false;
+            urpAsset.msaaSampleCount = 1;
+            urpAsset.renderScale = 1.0f;
+
+            // Ensure URP Simple Lit, Lit, and Unlit shaders are always included in builds
+            Shader simpleLit = Shader.Find("Universal Render Pipeline/Simple Lit");
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var gsObj = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
+            var alwaysProp = gsObj.FindProperty("m_AlwaysIncludedShaders");
+            if (alwaysProp != null)
+            {
+                foreach (Shader s in new[] { simpleLit, unlit })
+                {
+                    if (s == null) continue;
+                    bool exists = false;
+                    for (int i = 0; i < alwaysProp.arraySize; i++)
+                    {
+                        if (alwaysProp.GetArrayElementAtIndex(i).objectReferenceValue == s)
+                        {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (!exists)
+                    {
+                        int idx = alwaysProp.arraySize;
+                        alwaysProp.InsertArrayElementAtIndex(idx);
+                        alwaysProp.GetArrayElementAtIndex(idx).objectReferenceValue = s;
+                    }
+                }
+                gsObj.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             GraphicsSettings.defaultRenderPipeline = urpAsset;
             int count = QualitySettings.names.Length;
             for (int i = 0; i < count; i++)
@@ -529,7 +574,9 @@ namespace Faultline.Editor
             string safeName = matName.Replace(" ", "_").Replace("/", "_");
             string path = $"{matDir}/{safeName}.mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader shader = Shader.Find("Universal Render Pipeline/Simple Lit")
+                            ?? Shader.Find("Universal Render Pipeline/Unlit")
+                            ?? Shader.Find("Standard");
             if (mat == null)
             {
                 mat = new Material(shader) { name = safeName };
@@ -545,6 +592,22 @@ namespace Faultline.Editor
                 EditorUtility.SetDirty(mat);
             }
             return mat;
+        }
+
+        private static Color BoostIfDarkLinear(string name, Color c)
+        {
+            // Blender glTF/FBX exports linear RGB values that look nearly pitch black in URP
+            Color boosted = new Color(
+                Mathf.Pow(Mathf.Clamp01(c.r), 0.45f),
+                Mathf.Pow(Mathf.Clamp01(c.g), 0.45f),
+                Mathf.Pow(Mathf.Clamp01(c.b), 0.45f),
+                1f);
+            string lower = name.ToLowerInvariant();
+            if (lower.Contains("crimson") || lower.Contains("core")) return FaultlinePalette.FaultCrimson;
+            if (lower.Contains("cyan")) return FaultlinePalette.ConduitCyan;
+            if (lower.Contains("amber") || lower.Contains("guide")) return FaultlinePalette.ResonanceAmber;
+            if (lower.Contains("deck") || lower.Contains("ash") || lower.Contains("trim")) return FaultlinePalette.WeatheredAsh;
+            return boosted.maxColorComponent < 0.18f ? FaultlinePalette.BrutalistSlate : boosted;
         }
 
         private static void SetColor(GameObject go, Color color)
@@ -577,7 +640,7 @@ namespace Faultline.Editor
             visual.transform.localRotation = localRot ?? Quaternion.identity;
             visual.transform.localScale = localScale;
 
-            // Assign persistent saved URP Lit materials so Android never renders magenta/purple
+            // Assign persistent saved URP Simple Lit materials with readable brutalist colors
             foreach (var r in visual.GetComponentsInChildren<MeshRenderer>())
             {
                 var mats = r.sharedMaterials;
@@ -585,8 +648,9 @@ namespace Faultline.Editor
                 {
                     if (mats[i] != null)
                     {
-                        Color baseCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
-                        mats[i] = GetOrCreateSavedMaterial($"FBX_{mats[i].name}", baseCol);
+                        Color rawCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
+                        Color readable = BoostIfDarkLinear(mats[i].name, rawCol);
+                        mats[i] = GetOrCreateSavedMaterial($"FBX_{mats[i].name}", readable);
                     }
                 }
                 r.sharedMaterials = mats;

@@ -86,7 +86,9 @@ namespace Faultline.World
         {
             var r = go.GetComponent<MeshRenderer>();
             if (r == null) return;
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader shader = Shader.Find("Universal Render Pipeline/Simple Lit")
+                            ?? Shader.Find("Universal Render Pipeline/Unlit")
+                            ?? Shader.Find("Standard");
             r.sharedMaterial = new Material(shader) { color = color };
         }
     }

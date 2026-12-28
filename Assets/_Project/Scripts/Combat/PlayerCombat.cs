@@ -25,6 +25,7 @@ namespace Faultline.Combat
         [SerializeField] private FaultlineCameraRig cameraRig;
 
         private PlayerController _player;
+        private ProceduralCharacterAnimator _anim;
         private HealthComponent _health;
         private int _comboStep;
         private float _cooldownTimer;
@@ -33,6 +34,7 @@ namespace Faultline.Combat
         private void Awake()
         {
             _player = GetComponent<PlayerController>();
+            _anim = GetComponent<ProceduralCharacterAnimator>();
             _health = GetComponent<HealthComponent>();
             _health.OnDied += HandlePlayerDeath;
         }
@@ -71,6 +73,8 @@ namespace Faultline.Combat
             {
                 _player.ApplyVelocityOverride(transform.forward * 5.2f, 0.08f);
             }
+            _anim?.TriggerAttackAnim();
+            ProceduralAudio.Instance?.PlaySwing();
 
             Vector3 hitCenter = transform.position + transform.forward * (attackRange * 0.65f) + Vector3.up * 1.1f;
             Collider[] hits = Physics.OverlapSphere(hitCenter, attackRadius);

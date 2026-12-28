@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using Faultline.Core;
 using Faultline.Combat;
@@ -163,25 +164,19 @@ namespace Faultline.UI
         public void OnRestartPressed()
         {
             _settingsOpen = false;
-            playerHealth?.ResetHealth();
-            GameManager.Instance?.StartRun();
+            Time.timeScale = 1f;
+            ProceduralAudio.Instance?.PlayButtonClick();
+            GameManager.AutoStartNextScene = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         public void OnReturnHomePressed()
         {
             _settingsOpen = false;
             Time.timeScale = 1f;
-            if (pausePanel != null) pausePanel.SetActive(false);
-            if (endPanel != null) endPanel.SetActive(false);
-            if (hudPanel != null) hudPanel.SetActive(false);
-            if (settingsPanel != null) settingsPanel.SetActive(false);
-            if (titlePanel != null) titlePanel.SetActive(true);
-            RefreshHomeStats();
-            if (GameManager.Instance != null)
-            {
-                // Return cleanly to Title state if supported
-                GameManager.Instance.ReturnToTitle();
-            }
+            ProceduralAudio.Instance?.PlayButtonClick();
+            GameManager.AutoStartNextScene = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         public void OnVolumeChanged(float value)
@@ -272,7 +267,11 @@ namespace Faultline.UI
             btn.onClick.RemoveAllListeners();
             btn.onClick.AddListener(() =>
             {
-                if (CanTriggerAction()) action();
+                if (CanTriggerAction())
+                {
+                    ProceduralAudio.Instance?.PlayButtonClick();
+                    action();
+                }
             });
         }
 

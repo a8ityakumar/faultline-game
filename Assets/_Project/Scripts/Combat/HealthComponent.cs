@@ -67,6 +67,10 @@ namespace Faultline.Combat
             CurrentHealth = Mathf.Max(0f, CurrentHealth - info.Amount);
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
             OnDamaged?.Invoke(info);
+            if (CompareTag("Player"))
+            {
+                Faultline.Core.ProceduralAudio.Instance?.PlayHurt();
+            }
 
             if (CurrentHealth <= 0f)
             {

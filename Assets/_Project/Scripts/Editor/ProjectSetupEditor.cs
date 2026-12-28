@@ -112,11 +112,12 @@ namespace Faultline.Editor
                 SetColor(p, isVault ? FaultlinePalette.ResonanceAmber : FaultlinePalette.BrutalistSlate);
                 if (!isVault)
                 {
-                    AttachFbxVisual(p, "Assets/_Project/Art/Models/brutalist_monolith.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.45f, 0.25f, 0.45f), Quaternion.Euler(90f, 0f, 0f));
+                    // Exact match to unit cube collider after +90 X rotation (monolith FBX is 2.2 x 4.0 x 2.2)
+                    AttachFbxVisual(p, "Assets/_Project/Art/Models/brutalist_monolith.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.4545f, 0.4545f, 0.25f), Quaternion.Euler(90f, 0f, 0f));
                 }
             }
 
-            // Elevated parkour skybridges
+            // Elevated parkour skybridges (hitbox matches visual deck directly)
             Vector3[] bridgePos =
             {
                 new Vector3(-10f, 3.2f, 16f),
@@ -130,7 +131,7 @@ namespace Faultline.Editor
                 b.transform.position = bridgePos[i];
                 b.transform.localScale = new Vector3(7.5f, 0.4f, 3.2f);
                 SetColor(b, FaultlinePalette.WeatheredAsh);
-                AttachFbxVisual(b, "Assets/_Project/Art/Models/skybridge_module.fbx", Vector3.zero, new Vector3(0.32f, 1.0f, 0.28f), Quaternion.Euler(90f, 90f, 0f));
+                AttachFbxVisual(b, "Assets/_Project/Art/Models/skybridge_module.fbx", new Vector3(0f, -0.5f, 0f), new Vector3(0.294f, 0.125f, 1.0f), Quaternion.Euler(90f, 90f, 0f));
             }
 
             // Player (Kestrel-04)
@@ -144,6 +145,7 @@ namespace Faultline.Editor
             cc.height = 1.9f;
             SetColor(player, FaultlinePalette.ConduitCyan);
             AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+            player.AddComponent<ProceduralCharacterAnimator>();
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();
@@ -215,6 +217,7 @@ namespace Faultline.Editor
                 drone.transform.position = new Vector3(-18f + i * 18f, 4.2f, 24f);
                 drone.AddComponent<HealthComponent>();
                 drone.AddComponent<SentinelDroneAI>();
+                drone.AddComponent<EnemyVisualAnimator>();
                 SetColor(drone, FaultlinePalette.FaultCrimson);
                 AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
@@ -226,6 +229,7 @@ namespace Faultline.Editor
                 stalker.transform.position = new Vector3(-14f + i * 28f, 1f, -20f);
                 stalker.AddComponent<HealthComponent>();
                 stalker.AddComponent<RiftStalkerAI>();
+                stalker.AddComponent<EnemyVisualAnimator>();
                 SetColor(stalker, FaultlinePalette.FaultCrimson);
                 AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
@@ -281,7 +285,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.6-alpha  ·  UPRIGHT MODELS + BALANCED", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.7-alpha  ·  RESET + HITBOX + ANIM + SFX", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(760, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));

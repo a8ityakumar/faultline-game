@@ -37,7 +37,7 @@ namespace Faultline.AI
         protected virtual void HandleDeath()
         {
             GameManager.Instance?.RegisterEnemyDefeated(scoreValue);
-            ProceduralAudio.Instance?.PlayHit();
+            ProceduralAudio.Instance?.PlayEnemyDefeat();
             Destroy(gameObject);
         }
 

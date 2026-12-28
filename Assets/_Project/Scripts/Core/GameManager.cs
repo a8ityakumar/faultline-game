@@ -20,6 +20,7 @@ namespace Faultline.Core
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
+        public static bool AutoStartNextScene { get; set; }
 
         [Header("Sector Configuration")]
         [SerializeField] private int requiredAnchors = 3;
@@ -49,6 +50,15 @@ namespace Faultline.Core
             Instance = this;
             Application.targetFrameRate = targetFrameRateMobile;
             QualitySettings.vSyncCount = 0;
+        }
+
+        private void Start()
+        {
+            if (AutoStartNextScene)
+            {
+                AutoStartNextScene = false;
+                StartRun();
+            }
         }
 
         private void Update()

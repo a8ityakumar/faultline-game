@@ -132,17 +132,14 @@ namespace Faultline.UI
         public void OnPlayPressed()
         {
             _settingsOpen = false;
+            Time.timeScale = 1f;
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (titlePanel != null) titlePanel.SetActive(false);
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (endPanel != null) endPanel.SetActive(false);
+            if (hudPanel != null) hudPanel.SetActive(true);
             playerHealth?.ResetHealth();
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.StartRun();
-            }
-            else
-            {
-                if (titlePanel != null) titlePanel.SetActive(false);
-                if (hudPanel != null) hudPanel.SetActive(true);
-            }
+            GameManager.Instance?.StartRun();
         }
 
         public void OnOpenSettings()

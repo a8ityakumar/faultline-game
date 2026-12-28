@@ -6,6 +6,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Unity.AI.Navigation;
 using Faultline.Core;
 using Faultline.Input;
@@ -45,6 +47,9 @@ namespace Faultline.Editor
         [MenuItem("FAULTLINE/Build Playable Atrium Scene")]
         public static void BuildAtriumScene()
         {
+            EnsureUrpPipelineAsset();
+            System.IO.Directory.CreateDirectory("Assets/_Project/Art/Materials");
+
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // Lighting & brutalist atmosphere
@@ -228,8 +233,11 @@ namespace Faultline.Editor
             BuildMobileHUD(input, health, abilities);
 
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
-            EditorSceneManager.SaveScene(scene, "Assets/_Project/Scenes/AtriumSector.unity");
-            Debug.Log("[FAULTLINE] Built and saved Assets/_Project/Scenes/AtriumSector.unity (with mobile HUD & touch controls)");
+            string scenePath = "Assets/_Project/Scenes/AtriumSector.unity";
+            EditorSceneManager.SaveScene(scene, scenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FAULTLINE] Built and saved Assets/_Project/Scenes/AtriumSector.unity (with URP asset, saved materials & mobile HUD)");
         }
 
         private static void BuildMobileHUD(FaultlineInputReader input, HealthComponent playerHealth, SupernaturalAbilities abilities)
@@ -261,7 +269,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.2-alpha  ·  ACTIVITY + DUAL TOUCH", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.3-alpha  ·  URP + SAVED MATS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(700, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -477,13 +485,74 @@ namespace Faultline.Editor
             rt.anchorMax = new Vector2(xAnchor, 1f);
         }
 
+        private static void EnsureUrpPipelineAsset()
+        {
+            const string settingsDir = "Assets/_Project/Settings";
+            const string rendererPath = settingsDir + "/FAULTLINE_Renderer.asset";
+            const string urpPath = settingsDir + "/FAULTLINE_URP.asset";
+            System.IO.Directory.CreateDirectory(settingsDir);
+
+            UniversalRendererData rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (rendererData == null)
+            {
+                rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(rendererData, rendererPath);
+            }
+
+            UniversalRenderPipelineAsset urpAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(urpPath);
+            if (urpAsset == null)
+            {
+                urpAsset = UniversalRenderPipelineAsset.Create(rendererData);
+                urpAsset.name = "FAULTLINE_URP";
+                AssetDatabase.CreateAsset(urpAsset, urpPath);
+            }
+
+            GraphicsSettings.defaultRenderPipeline = urpAsset;
+            int count = QualitySettings.names.Length;
+            for (int i = 0; i < count; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = urpAsset;
+            }
+            if (count > 1) QualitySettings.SetQualityLevel(1, false);
+
+            EditorUtility.SetDirty(urpAsset);
+            EditorUtility.SetDirty(rendererData);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FAULTLINE] Assigned UniversalRenderPipelineAsset to GraphicsSettings & all QualitySettings levels.");
+        }
+
+        private static Material GetOrCreateSavedMaterial(string matName, Color color)
+        {
+            const string matDir = "Assets/_Project/Art/Materials";
+            System.IO.Directory.CreateDirectory(matDir);
+            string safeName = matName.Replace(" ", "_").Replace("/", "_");
+            string path = $"{matDir}/{safeName}.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = safeName };
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+                mat.color = color;
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                if (mat.shader != shader) mat.shader = shader;
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+                mat.color = color;
+                EditorUtility.SetDirty(mat);
+            }
+            return mat;
+        }
+
         private static void SetColor(GameObject go, Color color)
         {
             var renderer = go.GetComponent<MeshRenderer>();
             if (renderer == null) return;
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material mat = new Material(shader) { color = color };
-            renderer.sharedMaterial = mat;
+            string hex = ColorUtility.ToHtmlStringRGB(color);
+            renderer.sharedMaterial = GetOrCreateSavedMaterial($"Mat_{hex}", color);
         }
 
         private static void AttachFbxVisual(GameObject root, string assetPath, Vector3 localPos, Vector3 localScale, Quaternion? localRot = null)
@@ -508,24 +577,19 @@ namespace Faultline.Editor
             visual.transform.localRotation = localRot ?? Quaternion.identity;
             visual.transform.localScale = localScale;
 
-            // Ensure imported materials use URP Lit so nothing turns magenta on Android
-            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
-            if (urpLit != null)
+            // Assign persistent saved URP Lit materials so Android never renders magenta/purple
+            foreach (var r in visual.GetComponentsInChildren<MeshRenderer>())
             {
-                foreach (var r in visual.GetComponentsInChildren<MeshRenderer>())
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
                 {
-                    var mats = r.sharedMaterials;
-                    for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null)
                     {
-                        if (mats[i] != null && mats[i].shader != urpLit)
-                        {
-                            Color baseCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
-                            Material m = new Material(urpLit) { name = mats[i].name + "_URP", color = baseCol };
-                            mats[i] = m;
-                        }
+                        Color baseCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
+                        mats[i] = GetOrCreateSavedMaterial($"FBX_{mats[i].name}", baseCol);
                     }
-                    r.sharedMaterials = mats;
                 }
+                r.sharedMaterials = mats;
             }
         }
     }

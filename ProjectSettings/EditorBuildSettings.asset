@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_Project/Scenes/AtriumSector.unity
+    guid: b7a6e76a2ff85474cb5a533d8c43436c
   m_configObjects: {}

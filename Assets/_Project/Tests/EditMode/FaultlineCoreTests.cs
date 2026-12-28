@@ -55,5 +55,30 @@ namespace Faultline.Tests
 
             Object.DestroyImmediate(go);
         }
+
+        [Test]
+        public void AdaptivePerformanceScaler_DefaultsToFullScale()
+        {
+            var go = new GameObject("ScalerTest");
+            var scaler = go.AddComponent<AdaptivePerformanceScaler>();
+            Assert.AreEqual(1.0f, scaler.CurrentScale, 0.001f);
+            Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void GameManager_StartRunResetsCountersAndScores()
+        {
+            var go = new GameObject("GmTest");
+            var gm = go.AddComponent<GameManager>();
+            gm.StartRun();
+            gm.AddScore(250);
+            gm.RegisterEnemyDefeated(150);
+
+            Assert.AreEqual(400, gm.Score);
+            Assert.AreEqual(1, gm.EnemiesDefeated);
+            Assert.AreEqual(GameState.Playing, gm.State);
+
+            Object.DestroyImmediate(go);
+        }
     }
 }

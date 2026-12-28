@@ -91,6 +91,7 @@ namespace Faultline.Combat
             {
                 GameManager.Instance?.TriggerHitstop(0.04f, 0.1f);
                 cameraRig?.AddTrauma(0.32f);
+                VfxBurstSystem.Instance?.SpawnImpactFlash(hitCenter, FaultlinePalette.ResonanceAmber, 1.1f, 0.14f);
                 ProceduralAudio.Instance?.PlayHit();
             }
         }

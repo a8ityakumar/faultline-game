@@ -86,6 +86,7 @@ namespace Faultline.Abilities
 
             _player.ApplyVelocityOverride(dir * dashSpeed, dashDuration);
             cameraRig?.AddTrauma(0.28f);
+            VfxBurstSystem.Instance?.SpawnImpactFlash(transform.position + Vector3.up * 1.0f, FaultlinePalette.ConduitCyan, 1.4f, 0.2f);
             ProceduralAudio.Instance?.PlayDash();
         }
 
@@ -149,6 +150,7 @@ namespace Faultline.Abilities
             }
 
             cameraRig?.AddTrauma(0.65f);
+            VfxBurstSystem.Instance?.SpawnShockwave(transform.position, FaultlinePalette.ConduitCyan, pulseRadius, 0.38f);
             GameManager.Instance?.TriggerHitstop(0.05f, 0.1f);
             ProceduralAudio.Instance?.PlayResonancePulse();
         }

@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Unity.AI.Navigation;
 using Faultline.Core;
 using Faultline.Input;
 using Faultline.CameraSystem;
@@ -65,15 +66,17 @@ namespace Faultline.Editor
             sys.AddComponent<GameManager>();
             sys.AddComponent<AdaptivePerformanceScaler>();
             sys.AddComponent<EnemyWaveSpawner>();
+            sys.AddComponent<VfxBurstSystem>();
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
-            // Ground deck
+            // Ground deck + NavMeshSurface for Rift Stalker pathfinding
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Atrium_Floor";
             floor.transform.position = new Vector3(0f, -0.5f, 0f);
             floor.transform.localScale = new Vector3(92f, 1f, 92f);
             SetColor(floor, FaultlinePalette.WeatheredAsh);
+            NavMeshSurface navSurface = floor.AddComponent<NavMeshSurface>();
 
             // Brutalist monoliths & vault obstacles
             Vector3[] pillarPositions =
@@ -216,6 +219,9 @@ namespace Faultline.Editor
             gate.transform.localScale = new Vector3(6.5f, 6.4f, 0.8f);
             gate.AddComponent<ConduitGate>();
             SetColor(gate, FaultlinePalette.FaultCrimson);
+
+            // Bake runtime NavMesh across the atrium floor & monoliths
+            navSurface.BuildNavMesh();
 
             // Full mobile + desktop playable HUD & touch controls
             BuildMobileHUD(input, health, abilities);

@@ -45,6 +45,7 @@ namespace Faultline.World
                 {
                     Progress = 1f;
                     IsStabilized = true;
+                    VfxBurstSystem.Instance?.SpawnShockwave(transform.position, FaultlinePalette.ResonanceAmber, 10f, 0.55f);
                     ProceduralAudio.Instance?.PlayAnchorComplete();
                     GameManager.Instance?.RegisterAnchorStabilized();
                 }

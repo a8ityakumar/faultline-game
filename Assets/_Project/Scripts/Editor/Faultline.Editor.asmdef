@@ -4,6 +4,7 @@
     "references": [
         "Faultline.Runtime",
         "Unity.InputSystem",
+        "Unity.AI.Navigation",
         "UnityEngine.UI"
     ],
     "includePlatforms": [

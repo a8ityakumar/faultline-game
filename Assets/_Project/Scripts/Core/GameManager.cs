@@ -139,6 +139,18 @@ namespace Faultline.Core
         {
             if (State == next) return;
             State = next;
+#if UNITY_STANDALONE || UNITY_EDITOR
+            if (next == GameState.Playing)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+#endif
             OnStateChanged?.Invoke(State);
         }
     }

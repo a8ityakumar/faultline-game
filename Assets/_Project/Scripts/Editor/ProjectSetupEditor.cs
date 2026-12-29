@@ -47,39 +47,55 @@ namespace Faultline.Editor
         [MenuItem("FAULTLINE/Build Playable Atrium Scene")]
         public static void BuildAtriumScene()
         {
+            BuildSectorScene(levelIndex: 1, scenePath: "Assets/_Project/Scenes/AtriumSector.unity", nextBuildIndex: 1);
+            BuildSectorScene(levelIndex: 2, scenePath: "Assets/_Project/Scenes/ContainmentVault.unity", nextBuildIndex: -1);
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene("Assets/_Project/Scenes/AtriumSector.unity", true),
+                new EditorBuildSettingsScene("Assets/_Project/Scenes/ContainmentVault.unity", true),
+            };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FAULTLINE] Built Level 1 (AtriumSector) and Level 2 (ContainmentVault) and registered both in EditorBuildSettings.");
+        }
+
+        private static void BuildSectorScene(int levelIndex, string scenePath, int nextBuildIndex)
+        {
+            bool isLevel2 = levelIndex == 2;
             EnsureUrpPipelineAsset();
             System.IO.Directory.CreateDirectory("Assets/_Project/Art/Materials");
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Lighting & brutalist atmosphere (bright enough for crisp mobile readability)
+            // Lighting & atmosphere (Level 2 shifts to deeper cobalt/cyan Containment Vault)
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.008f;
-            RenderSettings.fogColor = FaultlinePalette.ConcreteVoid;
+            RenderSettings.fogDensity = isLevel2 ? 0.0095f : 0.008f;
+            RenderSettings.fogColor = isLevel2 ? new Color(0.06f, 0.09f, 0.16f, 1f) : FaultlinePalette.ConcreteVoid;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.46f, 0.54f, 1f);
+            RenderSettings.ambientLight = isLevel2 ? new Color(0.36f, 0.44f, 0.58f, 1f) : new Color(0.42f, 0.46f, 0.54f, 1f);
 
             GameObject sunGo = new GameObject("Directional_KeyLight");
             Light sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = FaultlinePalette.ResonanceAmber;
+            sun.color = isLevel2 ? FaultlinePalette.ConduitCyan : FaultlinePalette.ResonanceAmber;
             sun.intensity = 2.1f;
             sun.shadows = LightShadows.Soft;
-            sunGo.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(42f, isLevel2 ? 36f : -32f, 0f);
 
             // Fill light from opposite side so shadowed faces never turn pitch black
             GameObject fillGo = new GameObject("Directional_FillLight");
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
-            fill.color = new Color(0.55f, 0.72f, 0.92f, 1f);
+            fill.color = isLevel2 ? FaultlinePalette.ResonanceAmber : new Color(0.55f, 0.72f, 0.92f, 1f);
             fill.intensity = 0.85f;
             fill.shadows = LightShadows.None;
-            fillGo.transform.rotation = Quaternion.Euler(28f, 145f, 0f);
+            fillGo.transform.rotation = Quaternion.Euler(28f, isLevel2 ? -145f : 145f, 0f);
 
             // Systems
             GameObject sys = new GameObject("_FAULTLINE_Systems");
-            sys.AddComponent<GameManager>();
+            var gm = sys.AddComponent<GameManager>();
+            gm.SetLevelIndex(levelIndex);
             sys.AddComponent<AdaptivePerformanceScaler>();
             sys.AddComponent<EnemyWaveSpawner>();
             sys.AddComponent<VfxBurstSystem>();
@@ -209,37 +225,42 @@ namespace Faultline.Editor
                 AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
-            // Enemies (spaced out for a fair, readable opening)
-            for (int i = 0; i < 3; i++)
+            // Enemies (Level 2 adds extra drones & stalkers for a fair escalation)
+            int droneCount = isLevel2 ? 4 : 3;
+            for (int i = 0; i < droneCount; i++)
             {
                 GameObject drone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 drone.name = $"Sentinel_Drone_{i + 1}";
-                drone.transform.position = new Vector3(-18f + i * 18f, 4.2f, 24f);
-                drone.AddComponent<HealthComponent>();
+                drone.transform.position = new Vector3(-22f + i * (44f / Mathf.Max(1, droneCount - 1)), 4.2f, isLevel2 ? 22f : 24f);
+                var dHp = drone.AddComponent<HealthComponent>();
+                if (isLevel2) dHp.ResetHealth(120f);
                 drone.AddComponent<SentinelDroneAI>();
                 drone.AddComponent<EnemyVisualAnimator>();
                 SetColor(drone, FaultlinePalette.FaultCrimson);
                 AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
-            for (int i = 0; i < 2; i++)
+            int stalkerCount = isLevel2 ? 3 : 2;
+            for (int i = 0; i < stalkerCount; i++)
             {
                 GameObject stalker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 stalker.name = $"Rift_Stalker_{i + 1}";
-                stalker.transform.position = new Vector3(-14f + i * 28f, 1f, -20f);
-                stalker.AddComponent<HealthComponent>();
+                stalker.transform.position = new Vector3(-16f + i * (32f / Mathf.Max(1, stalkerCount - 1)), 1f, isLevel2 ? -18f : -20f);
+                var sHp = stalker.AddComponent<HealthComponent>();
+                if (isLevel2) sHp.ResetHealth(130f);
                 stalker.AddComponent<RiftStalkerAI>();
                 stalker.AddComponent<EnemyVisualAnimator>();
                 SetColor(stalker, FaultlinePalette.FaultCrimson);
                 AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
-            // Conduit Extraction Gate
+            // Conduit Transition / Extraction Gate
             GameObject gate = GameObject.CreatePrimitive(PrimitiveType.Cube);
             gate.name = "Sector_Conduit_Gate";
             gate.transform.position = new Vector3(0f, 3.2f, 34f);
             gate.transform.localScale = new Vector3(6.5f, 6.4f, 0.8f);
-            gate.AddComponent<ConduitGate>();
+            var conduit = gate.AddComponent<ConduitGate>();
+            conduit.ConfigureTransition(nextBuildIndex);
             SetColor(gate, FaultlinePalette.FaultCrimson);
 
             // Bake runtime NavMesh across the atrium floor & monoliths
@@ -249,11 +270,8 @@ namespace Faultline.Editor
             BuildMobileHUD(input, health, abilities);
 
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
-            string scenePath = "Assets/_Project/Scenes/AtriumSector.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
-            AssetDatabase.SaveAssets();
-            Debug.Log("[FAULTLINE] Built and saved Assets/_Project/Scenes/AtriumSector.unity (with URP asset, saved materials & mobile HUD)");
+            Debug.Log($"[FAULTLINE] Built and saved {scenePath} (Level {levelIndex}, nextBuildIndex={nextBuildIndex})");
         }
 
         private static void BuildMobileHUD(FaultlineInputReader input, HealthComponent playerHealth, SupernaturalAbilities abilities)
@@ -285,7 +303,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.1.7-alpha  ·  RESET + HITBOX + ANIM + SFX", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(760, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.2.0-alpha  ·  2 LEVELS + GATE PROGRESSION", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(760, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));

@@ -27,6 +27,7 @@ namespace Faultline.AI
         {
             GameObject playerObj = GameObject.FindWithTag("Player");
             if (playerObj != null) PlayerTarget = playerObj.transform;
+            GameManager.Instance?.RegisterEnemySpawned();
         }
 
         protected virtual void OnDestroy()

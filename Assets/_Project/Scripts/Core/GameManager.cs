@@ -24,11 +24,16 @@ namespace Faultline.Core
 
         [Header("Sector Configuration")]
         [SerializeField] private int requiredAnchors = 3;
+        [SerializeField] private int currentLevel = 1;
         [SerializeField] private int targetFrameRateMobile = 60;
 
         public GameState State { get; private set; } = GameState.Title;
         public int StabilizedAnchors { get; private set; }
         public int RequiredAnchors => requiredAnchors;
+        public int CurrentLevel => currentLevel;
+        public int TotalEnemiesInLevel { get; private set; }
+        public int RemainingEnemies { get; private set; }
+        public bool GateUnlocked => RemainingEnemies <= 0 || StabilizedAnchors >= requiredAnchors;
         public int Score { get; private set; }
         public float ElapsedTime { get; private set; }
         public int EnemiesDefeated { get; private set; }
@@ -36,6 +41,7 @@ namespace Faultline.Core
         public event Action<GameState> OnStateChanged;
         public event Action<int, int> OnAnchorsChanged;
         public event Action<int> OnScoreChanged;
+        public event Action OnGateUnlocked;
 
         private float _hitstopTimer;
         private bool _inHitstop;
@@ -125,10 +131,32 @@ namespace Faultline.Core
             }
         }
 
+        public void RegisterEnemySpawned()
+        {
+            TotalEnemiesInLevel++;
+            RemainingEnemies++;
+        }
+
         public void RegisterEnemyDefeated(int points = 150)
         {
             EnemiesDefeated++;
+            if (RemainingEnemies > 0) RemainingEnemies--;
             AddScore(points);
+
+            if (RemainingEnemies == 0 && TotalEnemiesInLevel > 0)
+            {
+                ProceduralAudio.Instance?.PlayAnchorComplete();
+                OnGateUnlocked?.Invoke();
+            }
+        }
+
+        public void SetLevelIndex(int level) => currentLevel = Mathf.Max(1, level);
+
+        public void CompleteFinalLevel()
+        {
+            if (State != GameState.Playing) return;
+            SaveSystem.RecordRun(Score, ElapsedTime, true);
+            SetState(GameState.Victory);
         }
 
         public void AddScore(int delta)

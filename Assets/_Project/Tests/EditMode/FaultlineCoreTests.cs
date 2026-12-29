@@ -80,5 +80,29 @@ namespace Faultline.Tests
 
             Object.DestroyImmediate(go);
         }
+
+        [Test]
+        public void GameManager_UnlocksGateWhenAllEnemiesDefeated()
+        {
+            var go = new GameObject("GmGateTest");
+            var gm = go.AddComponent<GameManager>();
+            bool unlocked = false;
+            gm.OnGateUnlocked += () => unlocked = true;
+
+            gm.RegisterEnemySpawned();
+            gm.RegisterEnemySpawned();
+            Assert.AreEqual(2, gm.RemainingEnemies);
+            Assert.IsFalse(gm.GateUnlocked);
+
+            gm.RegisterEnemyDefeated(150);
+            Assert.IsFalse(gm.GateUnlocked);
+
+            gm.RegisterEnemyDefeated(150);
+            Assert.AreEqual(0, gm.RemainingEnemies);
+            Assert.IsTrue(gm.GateUnlocked);
+            Assert.IsTrue(unlocked);
+
+            Object.DestroyImmediate(go);
+        }
     }
 }

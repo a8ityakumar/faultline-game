@@ -15,6 +15,7 @@ namespace Faultline.Editor
     public static class BuildScript
     {
         private const string AtriumScenePath = "Assets/_Project/Scenes/AtriumSector.unity";
+        private const string VaultScenePath = "Assets/_Project/Scenes/ContainmentVault.unity";
         private const string OutputDir = "Builds/Android";
 
         [MenuItem("FAULTLINE/Build Android APK (ARM64)")]
@@ -33,7 +34,7 @@ namespace Faultline.Editor
         {
             ProjectSetupEditor.ConfigureAndroid();
 
-            if (!File.Exists(AtriumScenePath))
+            if (!File.Exists(AtriumScenePath) || !File.Exists(VaultScenePath))
             {
                 ProjectSetupEditor.BuildAtriumScene();
             }
@@ -44,7 +45,7 @@ namespace Faultline.Editor
 
             BuildPlayerOptions options = new BuildPlayerOptions
             {
-                scenes = new[] { AtriumScenePath },
+                scenes = new[] { AtriumScenePath, VaultScenePath },
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
                 options = BuildOptions.None

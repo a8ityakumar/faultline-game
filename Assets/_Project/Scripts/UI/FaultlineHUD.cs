@@ -117,7 +117,19 @@ namespace Faultline.UI
             if (GameManager.Instance != null)
             {
                 if (anchorsText != null)
-                    anchorsText.text = $"ANCHORS {GameManager.Instance.StabilizedAnchors}/{GameManager.Instance.RequiredAnchors}";
+                {
+                    var gm = GameManager.Instance;
+                    if (gm.GateUnlocked)
+                    {
+                        anchorsText.text = gm.CurrentLevel == 1
+                            ? "L1 CLEAR · ENTER CYAN GATE"
+                            : "L2 CLEAR · ENTER EXIT GATE";
+                    }
+                    else
+                    {
+                        anchorsText.text = $"L{gm.CurrentLevel} · HOSTILES {gm.RemainingEnemies}";
+                    }
+                }
                 if (scoreText != null)
                     scoreText.text = $"{GameManager.Instance.Score:D6}";
                 if (timerText != null)
@@ -167,7 +179,7 @@ namespace Faultline.UI
             Time.timeScale = 1f;
             ProceduralAudio.Instance?.PlayButtonClick();
             GameManager.AutoStartNextScene = true;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            SceneManager.LoadScene(0);
         }
 
         public void OnReturnHomePressed()
@@ -176,7 +188,7 @@ namespace Faultline.UI
             Time.timeScale = 1f;
             ProceduralAudio.Instance?.PlayButtonClick();
             GameManager.AutoStartNextScene = false;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            SceneManager.LoadScene(0);
         }
 
         public void OnVolumeChanged(float value)

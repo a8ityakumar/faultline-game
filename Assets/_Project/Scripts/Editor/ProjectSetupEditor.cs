@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.2-alpha  ·  HP BARS + 4X BOSS + RANGE", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.3-alpha  ·  NEW CIRCULAR HUD", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -427,37 +427,44 @@ namespace Faultline.Editor
             lzImg.color = new Color(0f, 0f, 0f, 0f);
             lookZone.AddComponent<CameraTouchZone>().Bind(input);
 
-            // Bottom-left Virtual Joystick (bigger & shifted closer to center for thumb comfort)
+            // Bottom-left Circular Virtual Joystick (matches user mockup)
             GameObject joyBg = new GameObject("VirtualJoystick");
             joyBg.transform.SetParent(touchGroup.transform, false);
             RectTransform jRt = joyBg.AddComponent<RectTransform>();
             jRt.anchorMin = new Vector2(0f, 0f);
             jRt.anchorMax = new Vector2(0f, 0f);
-            jRt.anchoredPosition = new Vector2(275f, 225f);
-            jRt.sizeDelta = new Vector2(250f, 250f);
+            jRt.anchoredPosition = new Vector2(240f, 225f);
+            jRt.sizeDelta = new Vector2(290f, 290f);
             Image jImg = joyBg.AddComponent<Image>();
-            jImg.color = new Color(0.16f, 0.19f, 0.23f, 0.60f);
+            Sprite joyRing = LoadUiSprite("Assets/_Project/UI/Sprites/joy_ring.png");
+            jImg.sprite = joyRing;
+            jImg.color = Color.white;
+            jImg.preserveAspect = true;
 
             GameObject joyKnob = new GameObject("Handle");
             joyKnob.transform.SetParent(joyBg.transform, false);
             RectTransform kRt = joyKnob.AddComponent<RectTransform>();
-            kRt.sizeDelta = new Vector2(100f, 100f);
+            kRt.sizeDelta = new Vector2(130f, 130f);
             Image kImg = joyKnob.AddComponent<Image>();
-            kImg.color = FaultlinePalette.ConduitCyan;
+            kImg.sprite = LoadUiSprite("Assets/_Project/UI/Sprites/joy_knob.png");
+            kImg.color = Color.white;
+            kImg.preserveAspect = true;
 
             var vj = joyBg.AddComponent<VirtualJoystick>();
             vj.Bind(input);
             vj.ConfigureVisuals(jRt, kRt, 96f);
 
-            // Bottom-right Action Cluster
-            CreateTouchAction("JumpBtn", touchGroup.transform, font, "JUMP", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-120, 120), new Vector2(118, 118), input, TouchActionType.Jump);
-            CreateTouchAction("MeleeBtn", touchGroup.transform, font, "STRIKE", FaultlinePalette.FaultCrimson, FaultlinePalette.PureOffWhite, new Vector2(-260, 120), new Vector2(112, 112), input, TouchActionType.Melee);
-            CreateTouchAction("DashBtn", touchGroup.transform, font, "DASH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-120, 260), new Vector2(104, 104), input, TouchActionType.Dash);
-            CreateTouchAction("LaunchBtn", touchGroup.transform, font, "LAUNCH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-260, 260), new Vector2(108, 108), input, TouchActionType.Kinetic);
-            CreateTouchAction("PulseBtn", touchGroup.transform, font, "PULSE", FaultlinePalette.BrutalistSlate, FaultlinePalette.ConduitCyan, new Vector2(-392, 190), new Vector2(102, 102), input, TouchActionType.Pulse);
-            CreateTouchAction("SkybreakBtn", touchGroup.transform, font, "SKYBREAK", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-392, 315), new Vector2(126, 86), input, TouchActionType.Skybreak);
-            CreateTouchAction("SlideBtn", touchGroup.transform, font, "SLIDE", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-392, 78), new Vector2(98, 72), input, TouchActionType.Slide);
-            CreateTouchAction("InteractBtn", touchGroup.transform, font, "PURGE", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-260, 392), new Vector2(140, 68), input, TouchActionType.Interact);
+            // Bottom-right Circular Icon Action Arc (matches user mockup)
+            CreateSpriteTouchAction("JumpBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_jump.png", new Vector2(-168f, 175f), new Vector2(148f, 148f), input, TouchActionType.Jump);
+            CreateSpriteTouchAction("DashBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_dash.png", new Vector2(-168f, 520f), new Vector2(148f, 148f), input, TouchActionType.Dash);
+            CreateSpriteTouchAction("SkybreakBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_skybreak.png", new Vector2(-270f, 750f), new Vector2(148f, 148f), input, TouchActionType.Skybreak);
+            CreateSpriteTouchAction("MeleeBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_strike.png", new Vector2(-560f, 455f), new Vector2(148f, 148f), input, TouchActionType.Melee);
+            CreateSpriteTouchAction("PulseBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_pulse.png", new Vector2(-410f, 255f), new Vector2(98f, 98f), input, TouchActionType.Pulse);
+            CreateSpriteTouchAction("SlideBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_slide.png", new Vector2(-558f, 76f), new Vector2(98f, 98f), input, TouchActionType.Slide);
+
+            // Compact secondary circular actions so Launch & Purge remain accessible
+            CreateLabeledCircleAction("LaunchBtn", touchGroup.transform, font, "THROW", new Vector2(-510f, 700f), new Vector2(88f, 88f), input, TouchActionType.Kinetic);
+            CreateLabeledCircleAction("InteractBtn", touchGroup.transform, font, "PURGE", new Vector2(-710f, 110f), new Vector2(88f, 88f), input, TouchActionType.Interact);
 
             // --- Pause Panel ---
             GameObject pausePanel = CreatePanel("PausePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.88f));
@@ -528,6 +535,52 @@ namespace Faultline.Editor
             Button btn = go.AddComponent<Button>();
             CreateLabel("Label", go.transform, font, label, fontSize, fg, Vector2.zero, dims, TextAnchor.MiddleCenter);
             return btn;
+        }
+
+        private static Sprite LoadUiSprite(string assetPath)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spritePixelsPerUnit = 100f;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static void CreateSpriteTouchAction(string name, Transform parent, string spritePath, Vector2 bottomRightOffset, Vector2 dims, FaultlineInputReader input, TouchActionType action)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.anchoredPosition = bottomRightOffset;
+            rt.sizeDelta = dims;
+            Image img = go.AddComponent<Image>();
+            img.sprite = LoadUiSprite(spritePath);
+            img.color = Color.white;
+            img.preserveAspect = true;
+            go.AddComponent<TouchActionButton>().Bind(input, action);
+        }
+
+        private static void CreateLabeledCircleAction(string name, Transform parent, Font font, string label, Vector2 bottomRightOffset, Vector2 dims, FaultlineInputReader input, TouchActionType action)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.anchoredPosition = bottomRightOffset;
+            rt.sizeDelta = dims;
+            Image img = go.AddComponent<Image>();
+            img.sprite = LoadUiSprite("Assets/_Project/UI/Sprites/btn_circle.png");
+            img.color = new Color(1f, 1f, 1f, 0.85f);
+            img.preserveAspect = true;
+            CreateLabel("Label", go.transform, font, label, 16, FaultlinePalette.PureOffWhite, Vector2.zero, dims, TextAnchor.MiddleCenter);
+            go.AddComponent<TouchActionButton>().Bind(input, action);
         }
 
         private static void CreateTouchAction(string name, Transform parent, Font font, string label, Color bg, Color fg, Vector2 bottomRightOffset, Vector2 dims, FaultlineInputReader input, TouchActionType action)

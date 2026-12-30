@@ -48,15 +48,17 @@ namespace Faultline.Editor
         public static void BuildAtriumScene()
         {
             BuildSectorScene(levelIndex: 1, scenePath: "Assets/_Project/Scenes/AtriumSector.unity", nextBuildIndex: 1);
-            BuildSectorScene(levelIndex: 2, scenePath: "Assets/_Project/Scenes/ContainmentVault.unity", nextBuildIndex: -1);
+            BuildSectorScene(levelIndex: 2, scenePath: "Assets/_Project/Scenes/ContainmentVault.unity", nextBuildIndex: 2);
+            BuildLevel3ParkourBossScene("Assets/_Project/Scenes/ApexSpire.unity");
 
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene("Assets/_Project/Scenes/AtriumSector.unity", true),
                 new EditorBuildSettingsScene("Assets/_Project/Scenes/ContainmentVault.unity", true),
+                new EditorBuildSettingsScene("Assets/_Project/Scenes/ApexSpire.unity", true),
             };
             AssetDatabase.SaveAssets();
-            Debug.Log("[FAULTLINE] Built Level 1 (AtriumSector) and Level 2 (ContainmentVault) and registered both in EditorBuildSettings.");
+            Debug.Log("[FAULTLINE] Built Level 1 (AtriumSector), Level 2 (ContainmentVault), and Level 3 (ApexSpire Parkour + Boss).");
         }
 
         private static void BuildSectorScene(int levelIndex, string scenePath, int nextBuildIndex)
@@ -225,33 +227,85 @@ namespace Faultline.Editor
                 AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             }
 
-            // Enemies (Level 2 adds extra drones & stalkers for a fair escalation)
-            int droneCount = isLevel2 ? 4 : 3;
-            for (int i = 0; i < droneCount; i++)
+            // Enemies
+            if (!isLevel2)
             {
-                GameObject drone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                drone.name = $"Sentinel_Drone_{i + 1}";
-                drone.transform.position = new Vector3(-22f + i * (44f / Mathf.Max(1, droneCount - 1)), 4.2f, isLevel2 ? 22f : 24f);
-                var dHp = drone.AddComponent<HealthComponent>();
-                if (isLevel2) dHp.ResetHealth(120f);
-                drone.AddComponent<SentinelDroneAI>();
-                drone.AddComponent<EnemyVisualAnimator>();
-                SetColor(drone, FaultlinePalette.FaultCrimson);
-                AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
-            }
+                // Level 1: 3 Sentinel Drones + 2 Rift Stalkers
+                for (int i = 0; i < 3; i++)
+                {
+                    GameObject drone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    drone.name = $"Sentinel_Drone_{i + 1}";
+                    drone.transform.position = new Vector3(-18f + i * 18f, 4.2f, 24f);
+                    drone.AddComponent<HealthComponent>();
+                    drone.AddComponent<SentinelDroneAI>();
+                    drone.AddComponent<EnemyVisualAnimator>();
+                    SetColor(drone, FaultlinePalette.FaultCrimson);
+                    AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+                }
 
-            int stalkerCount = isLevel2 ? 3 : 2;
-            for (int i = 0; i < stalkerCount; i++)
+                for (int i = 0; i < 2; i++)
+                {
+                    GameObject stalker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    stalker.name = $"Rift_Stalker_{i + 1}";
+                    stalker.transform.position = new Vector3(-14f + i * 28f, 1f, -20f);
+                    stalker.AddComponent<HealthComponent>();
+                    stalker.AddComponent<RiftStalkerAI>();
+                    stalker.AddComponent<EnemyVisualAnimator>();
+                    SetColor(stalker, FaultlinePalette.FaultCrimson);
+                    AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+                }
+            }
+            else
             {
-                GameObject stalker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                stalker.name = $"Rift_Stalker_{i + 1}";
-                stalker.transform.position = new Vector3(-16f + i * (32f / Mathf.Max(1, stalkerCount - 1)), 1f, isLevel2 ? -18f : -20f);
-                var sHp = stalker.AddComponent<HealthComponent>();
-                if (isLevel2) sHp.ResetHealth(130f);
-                stalker.AddComponent<RiftStalkerAI>();
-                stalker.AddComponent<EnemyVisualAnimator>();
-                SetColor(stalker, FaultlinePalette.FaultCrimson);
-                AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+                // Level 2: 4 distinct enemy types (Sentinel Drones, Rift Stalkers, Phase Chargers, Void Orbiter)
+                for (int i = 0; i < 2; i++)
+                {
+                    GameObject drone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    drone.name = $"Sentinel_Drone_{i + 1}";
+                    drone.transform.position = new Vector3(-18f + i * 36f, 4.2f, 22f);
+                    drone.AddComponent<HealthComponent>().ResetHealth(110f);
+                    drone.AddComponent<SentinelDroneAI>();
+                    drone.AddComponent<EnemyVisualAnimator>();
+                    SetColor(drone, FaultlinePalette.FaultCrimson);
+                    AttachFbxVisual(drone, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+                }
+
+                for (int i = 0; i < 2; i++)
+                {
+                    GameObject stalker = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    stalker.name = $"Rift_Stalker_{i + 1}";
+                    stalker.transform.position = new Vector3(-15f + i * 30f, 1f, -18f);
+                    stalker.AddComponent<HealthComponent>().ResetHealth(115f);
+                    stalker.AddComponent<RiftStalkerAI>();
+                    stalker.AddComponent<EnemyVisualAnimator>();
+                    SetColor(stalker, FaultlinePalette.FaultCrimson);
+                    AttachFbxVisual(stalker, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+                }
+
+                // New Type 1: Phase Chargers (heavy amber-crimson dash bruisers)
+                for (int i = 0; i < 2; i++)
+                {
+                    GameObject charger = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    charger.name = $"Phase_Charger_{i + 1}";
+                    charger.transform.position = new Vector3(-12f + i * 24f, 1.25f, 14f);
+                    charger.transform.localScale = new Vector3(1.3f, 1.25f, 1.3f);
+                    charger.AddComponent<HealthComponent>().ResetHealth(155f);
+                    charger.AddComponent<PhaseChargerAI>();
+                    charger.AddComponent<EnemyVisualAnimator>();
+                    SetColor(charger, FaultlinePalette.ResonanceAmber);
+                    AttachFbxVisual(charger, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f), FaultlinePalette.ResonanceAmber);
+                }
+
+                // New Type 2: Void Orbiter (high-altitude cyan sniper drone)
+                GameObject orbiter = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                orbiter.name = "Void_Orbiter_1";
+                orbiter.transform.position = new Vector3(0f, 5.6f, 26f);
+                orbiter.transform.localScale = Vector3.one * 1.22f;
+                orbiter.AddComponent<HealthComponent>().ResetHealth(140f);
+                orbiter.AddComponent<VoidOrbiterAI>();
+                orbiter.AddComponent<EnemyVisualAnimator>();
+                SetColor(orbiter, FaultlinePalette.ConduitCyan);
+                AttachFbxVisual(orbiter, "Assets/_Project/Art/Models/sentinel_drone.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f), FaultlinePalette.ConduitCyan);
             }
 
             // Conduit Transition / Extraction Gate
@@ -303,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.2.0-alpha  ·  2 LEVELS + GATE PROGRESSION", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(760, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.0-alpha  ·  3 LEVELS + BOSS + NEW STICK", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -360,27 +414,27 @@ namespace Faultline.Editor
             lzImg.color = new Color(0f, 0f, 0f, 0f);
             lookZone.AddComponent<CameraTouchZone>().Bind(input);
 
-            // Bottom-left Virtual Joystick
+            // Bottom-left Virtual Joystick (bigger & shifted closer to center for thumb comfort)
             GameObject joyBg = new GameObject("VirtualJoystick");
             joyBg.transform.SetParent(touchGroup.transform, false);
             RectTransform jRt = joyBg.AddComponent<RectTransform>();
             jRt.anchorMin = new Vector2(0f, 0f);
             jRt.anchorMax = new Vector2(0f, 0f);
-            jRt.anchoredPosition = new Vector2(180f, 180f);
-            jRt.sizeDelta = new Vector2(190f, 190f);
+            jRt.anchoredPosition = new Vector2(275f, 225f);
+            jRt.sizeDelta = new Vector2(250f, 250f);
             Image jImg = joyBg.AddComponent<Image>();
-            jImg.color = new Color(0.16f, 0.19f, 0.23f, 0.55f);
+            jImg.color = new Color(0.16f, 0.19f, 0.23f, 0.60f);
 
             GameObject joyKnob = new GameObject("Handle");
             joyKnob.transform.SetParent(joyBg.transform, false);
             RectTransform kRt = joyKnob.AddComponent<RectTransform>();
-            kRt.sizeDelta = new Vector2(78f, 78f);
+            kRt.sizeDelta = new Vector2(100f, 100f);
             Image kImg = joyKnob.AddComponent<Image>();
             kImg.color = FaultlinePalette.ConduitCyan;
 
             var vj = joyBg.AddComponent<VirtualJoystick>();
             vj.Bind(input);
-            vj.ConfigureVisuals(jRt, kRt, 72f);
+            vj.ConfigureVisuals(jRt, kRt, 96f);
 
             // Bottom-right Action Cluster
             CreateTouchAction("JumpBtn", touchGroup.transform, font, "JUMP", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-120, 120), new Vector2(118, 118), input, TouchActionType.Jump);
@@ -641,7 +695,179 @@ namespace Faultline.Editor
             renderer.sharedMaterial = GetOrCreateSavedMaterial($"Mat_{hex}", color);
         }
 
-        private static void AttachFbxVisual(GameObject root, string assetPath, Vector3 localPos, Vector3 localScale, Quaternion? localRot = null)
+        private static void BuildLevel3ParkourBossScene(string scenePath)
+        {
+            EnsureUrpPipelineAsset();
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Obsidian / amber-crimson boss arena atmosphere
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.007f;
+            RenderSettings.fogColor = new Color(0.08f, 0.06f, 0.10f, 1f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.42f, 0.36f, 0.42f, 1f);
+
+            GameObject sunGo = new GameObject("Directional_KeyLight");
+            Light sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = FaultlinePalette.ResonanceAmber;
+            sun.intensity = 2.15f;
+            sun.shadows = LightShadows.Soft;
+            sunGo.transform.rotation = Quaternion.Euler(40f, -24f, 0f);
+
+            GameObject fillGo = new GameObject("Directional_FillLight");
+            Light fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.color = FaultlinePalette.FaultCrimson;
+            fill.intensity = 0.7f;
+            fill.shadows = LightShadows.None;
+            fillGo.transform.rotation = Quaternion.Euler(26f, 150f, 0f);
+
+            // Systems
+            GameObject sys = new GameObject("_FAULTLINE_Systems");
+            var gm = sys.AddComponent<GameManager>();
+            gm.SetLevelIndex(3);
+            sys.AddComponent<AdaptivePerformanceScaler>();
+            sys.AddComponent<VfxBurstSystem>();
+            sys.AddComponent<RuntimeMaterialFix>();
+            sys.AddComponent<AudioSource>();
+            sys.AddComponent<ProceduralAudio>();
+
+            // Safety catch floor far below (prevents infinite void fall)
+            GameObject safetyFloor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            safetyFloor.name = "Lower_Safety_Deck";
+            safetyFloor.transform.position = new Vector3(0f, -0.5f, 34f);
+            safetyFloor.transform.localScale = new Vector3(80f, 1f, 110f);
+            SetColor(safetyFloor, FaultlinePalette.BrutalistSlate);
+
+            // Starting Launch Pad
+            GameObject startPad = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            startPad.name = "Parkour_StartPad";
+            startPad.transform.position = new Vector3(0f, 0.2f, 0f);
+            startPad.transform.localScale = new Vector3(10f, 0.6f, 10f);
+            SetColor(startPad, FaultlinePalette.WeatheredAsh);
+
+            // Ascending 3D Parkour Course (clear amber-marked jumps leading up to the Boss Arena)
+            Vector3[] steps =
+            {
+                new Vector3(0f, 1.2f, 8.5f),
+                new Vector3(2.8f, 2.4f, 15.0f),
+                new Vector3(-2.6f, 3.6f, 21.5f),
+                new Vector3(0f, 4.8f, 28.0f),
+                new Vector3(3.0f, 6.0f, 34.5f),
+                new Vector3(-2.4f, 7.2f, 41.0f),
+                new Vector3(0f, 8.4f, 47.0f),
+            };
+            for (int i = 0; i < steps.Length; i++)
+            {
+                GameObject pad = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pad.name = $"Parkour_Step_{i + 1:00}";
+                pad.transform.position = steps[i];
+                pad.transform.localScale = new Vector3(5.6f, 0.6f, 4.8f);
+                SetColor(pad, i % 2 == 0 ? FaultlinePalette.ResonanceAmber : FaultlinePalette.WeatheredAsh);
+            }
+
+            // Elevated Boss Arena Platform (28m x 28m)
+            GameObject arena = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            arena.name = "Boss_Arena_Platform";
+            arena.transform.position = new Vector3(0f, 9.2f, 64f);
+            arena.transform.localScale = new Vector3(28f, 1.2f, 28f);
+            SetColor(arena, FaultlinePalette.WeatheredAsh);
+
+            // 4 Cover Monoliths around the Boss Arena
+            Vector3[] coverPos =
+            {
+                new Vector3(-8f, 11.4f, 56f),
+                new Vector3(8f, 11.4f, 56f),
+                new Vector3(-8f, 11.4f, 72f),
+                new Vector3(8f, 11.4f, 72f),
+            };
+            for (int i = 0; i < coverPos.Length; i++)
+            {
+                GameObject c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                c.name = $"Arena_Cover_{i + 1}";
+                c.transform.position = coverPos[i];
+                c.transform.localScale = new Vector3(2.8f, 3.6f, 2.8f);
+                SetColor(c, FaultlinePalette.BrutalistSlate);
+            }
+
+            // Throwable Kinetic Cubes on the Boss Arena
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 6f);
+                GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name = $"Boss_Kinetic_Cube_{i + 1}";
+                cube.transform.position = new Vector3(Mathf.Cos(ang) * 7f, 10.6f, 64f + Mathf.Sin(ang) * 7f);
+                cube.AddComponent<Rigidbody>();
+                cube.AddComponent<InteractiveProp>();
+                SetColor(cube, FaultlinePalette.ConduitCyan);
+                AttachFbxVisual(cube, "Assets/_Project/Art/Models/kinetic_cube.fbx", new Vector3(0f, -0.5f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+            }
+
+            // Final Boss: APEX OVERLORD (2.4x massive scale!)
+            GameObject boss = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            boss.name = "APEX_OVERLORD_Boss";
+            boss.transform.position = new Vector3(0f, 12.1f, 67f);
+            boss.transform.localScale = Vector3.one * 2.4f;
+            boss.AddComponent<HealthComponent>();
+            boss.AddComponent<ApexOverlordBossAI>();
+            boss.AddComponent<EnemyVisualAnimator>();
+            SetColor(boss, FaultlinePalette.FaultCrimson);
+            AttachFbxVisual(boss, "Assets/_Project/Art/Models/rift_stalker.fbx", new Vector3(0f, -1f, 0f), Vector3.one, Quaternion.Euler(90f, 0f, 0f), FaultlinePalette.FaultCrimson);
+
+            GameObject bossLightGo = new GameObject("Boss_Glow");
+            bossLightGo.transform.SetParent(boss.transform, false);
+            Light bossPt = bossLightGo.AddComponent<Light>();
+            bossPt.type = LightType.Point;
+            bossPt.color = FaultlinePalette.FaultCrimson;
+            bossPt.range = 18f;
+            bossPt.intensity = 3.2f;
+
+            // Player (Kestrel-04) on Start Pad
+            GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            player.name = "Kestrel_04_Player";
+            player.tag = "Player";
+            player.transform.position = new Vector3(0f, 1.5f, 0f);
+            Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
+            CharacterController cc = player.AddComponent<CharacterController>();
+            cc.center = new Vector3(0f, 1f, 0f);
+            cc.height = 1.9f;
+            SetColor(player, FaultlinePalette.ConduitCyan);
+            AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
+            player.AddComponent<ProceduralCharacterAnimator>();
+
+            var input = player.AddComponent<FaultlineInputReader>();
+            var controller = player.AddComponent<PlayerController>();
+            var parkour = player.AddComponent<ParkourSystem>();
+            var abilities = player.AddComponent<SupernaturalAbilities>();
+            var health = player.AddComponent<HealthComponent>();
+            health.ConfigurePlayerSurvivability(175f, 0.6f, 3.8f, 7.0f);
+            var combat = player.AddComponent<PlayerCombat>();
+
+            // Camera rig
+            GameObject camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.backgroundColor = new Color(0.08f, 0.06f, 0.10f, 1f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            camGo.AddComponent<AudioListener>();
+            var rig = camGo.AddComponent<FaultlineCameraRig>();
+
+            rig.Configure(player.transform, input, cam);
+            controller.Configure(input, rig);
+            parkour.Configure(input);
+            abilities.Configure(input, rig);
+            combat.Configure(input, rig);
+
+            BuildMobileHUD(input, health, abilities);
+
+            System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
+            EditorSceneManager.SaveScene(scene, scenePath);
+            Debug.Log($"[FAULTLINE] Built and saved Level 3 Parkour + Boss scene: {scenePath}");
+        }
+
+        private static void AttachFbxVisual(GameObject root, string assetPath, Vector3 localPos, Vector3 localScale, Quaternion? localRot = null, Color? tintOverride = null)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
             if (prefab == null)
@@ -671,9 +897,10 @@ namespace Faultline.Editor
                 {
                     if (mats[i] != null)
                     {
-                        Color rawCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
-                        Color readable = BoostIfDarkLinear(mats[i].name, rawCol);
-                        mats[i] = GetOrCreateSavedMaterial($"FBX_{mats[i].name}", readable);
+                        Color rawCol = tintOverride ?? (mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color);
+                        Color readable = tintOverride ?? BoostIfDarkLinear(mats[i].name, rawCol);
+                        string matKey = tintOverride.HasValue ? $"FBX_{mats[i].name}_{ColorUtility.ToHtmlStringRGB(tintOverride.Value)}" : $"FBX_{mats[i].name}";
+                        mats[i] = GetOrCreateSavedMaterial(matKey, readable);
                     }
                 }
                 r.sharedMaterials = mats;

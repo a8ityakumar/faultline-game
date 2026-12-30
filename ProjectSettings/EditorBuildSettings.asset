@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/ContainmentVault.unity
     guid: 8a71ec402dadc4fb7830dd586398b63e
+  - enabled: 1
+    path: Assets/_Project/Scenes/ApexSpire.unity
+    guid: 2ea66baca1839483e82060d7dea6082a
   m_configObjects: {}

@@ -119,11 +119,25 @@ namespace Faultline.UI
                 if (anchorsText != null)
                 {
                     var gm = GameManager.Instance;
-                    if (gm.GateUnlocked)
+                    if (gm.CurrentLevel == 3)
+                    {
+                        var boss = FindFirstObjectByType<Faultline.AI.ApexOverlordBossAI>();
+                        if (boss != null)
+                        {
+                            anchorsText.text = boss.IsAwake
+                                ? $"APEX OVERLORD · {Mathf.RoundToInt(boss.HealthNormalized * 100f)}%"
+                                : "L3 · CLIMB TO BOSS ARENA";
+                        }
+                        else
+                        {
+                            anchorsText.text = "L3 · BOSS DEFEATED!";
+                        }
+                    }
+                    else if (gm.GateUnlocked)
                     {
                         anchorsText.text = gm.CurrentLevel == 1
                             ? "L1 CLEAR · ENTER CYAN GATE"
-                            : "L2 CLEAR · ENTER EXIT GATE";
+                            : "L2 CLEAR · ENTER LEVEL 3 GATE";
                     }
                     else
                     {

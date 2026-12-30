@@ -31,6 +31,10 @@ namespace Faultline.Abilities
         [SerializeField] private float pulseCost = 45f;
         [SerializeField] private float pulseRadius = 7.5f;
         [SerializeField] private float pulseDamage = 35f;
+        [SerializeField] private float skybreakCost = 28f;
+        [SerializeField] private float skybreakRange = 30f;
+        [SerializeField] private float skybreakDamage = 65f;
+        [SerializeField] private float skybreakCooldown = 1.1f;
 
         [Header("References")]
         [SerializeField] private FaultlineInputReader input;
@@ -45,6 +49,7 @@ namespace Faultline.Abilities
         private InteractiveProp _heldProp;
         private float _dashCooldown;
         private float _pulseCooldown;
+        private float _skybreakCooldown;
 
         private void Awake()
         {
@@ -60,6 +65,7 @@ namespace Faultline.Abilities
             Energy = Mathf.Min(maxEnergy, Energy + regenPerSecond * Time.deltaTime);
             _dashCooldown = Mathf.Max(0f, _dashCooldown - Time.deltaTime);
             _pulseCooldown = Mathf.Max(0f, _pulseCooldown - Time.deltaTime);
+            _skybreakCooldown = Mathf.Max(0f, _skybreakCooldown - Time.deltaTime);
 
             if (_heldProp != null)
             {
@@ -72,6 +78,7 @@ namespace Faultline.Abilities
             if (input.DashPressed) TryPhaseDash();
             if (input.KineticPressed) TryKineticLaunch();
             if (input.PulsePressed) TryResonancePulse();
+            if (input.SkybreakPressed) TrySkybreakAntiAir();
         }
 
         public void TryPhaseDash()
@@ -153,6 +160,71 @@ namespace Faultline.Abilities
             VfxBurstSystem.Instance?.SpawnShockwave(transform.position, FaultlinePalette.ConduitCyan, pulseRadius, 0.38f);
             GameManager.Instance?.TriggerHitstop(0.05f, 0.1f);
             ProceduralAudio.Instance?.PlayResonancePulse();
+        }
+
+        /// <summary>
+        /// Anti-air special attack: auto-locks onto the nearest flying enemy
+        /// (Sentinel Drone or Void Orbiter) within 30m and strikes it with a homing EMP bolt.
+        /// </summary>
+        public void TrySkybreakAntiAir()
+        {
+            if (_skybreakCooldown > 0f || Energy < skybreakCost) return;
+
+            HealthComponent bestFlyer = null;
+            float bestFlyerDist = skybreakRange;
+            HealthComponent bestFallback = null;
+            float bestFallbackDist = skybreakRange * 0.8f;
+
+            foreach (var col in Physics.OverlapSphere(transform.position + Vector3.up * 2f, skybreakRange))
+            {
+                if (col.transform == transform || col.CompareTag("Player")) continue;
+                if (!col.TryGetComponent<HealthComponent>(out var hp) || hp.IsDead) continue;
+
+                float d = Vector3.Distance(transform.position, col.transform.position);
+                bool isFlying = col.GetComponent<Faultline.AI.SentinelDroneAI>() != null
+                             || col.GetComponent<Faultline.AI.VoidOrbiterAI>() != null
+                             || (col.transform.position.y - transform.position.y) > 2.2f;
+
+                if (isFlying && d < bestFlyerDist)
+                {
+                    bestFlyerDist = d;
+                    bestFlyer = hp;
+                }
+                else if (d < bestFallbackDist)
+                {
+                    bestFallbackDist = d;
+                    bestFallback = hp;
+                }
+            }
+
+            HealthComponent target = bestFlyer ?? bestFallback;
+            if (target == null) return;
+
+            Energy -= skybreakCost;
+            _skybreakCooldown = skybreakCooldown;
+
+            Vector3 startPos = transform.position + Vector3.up * 1.8f;
+            Vector3 hitPos = target.transform.position;
+            target.ApplyDamage(new DamageInfo(skybreakDamage, (hitPos - startPos).normalized * 6f, transform.position));
+
+            // Visual EMP arc segments + aerial shockwave
+            SpawnSkybreakBeam(startPos, hitPos);
+            VfxBurstSystem.Instance?.SpawnImpactFlash(hitPos, FaultlinePalette.ConduitCyan, 2.2f, 0.25f);
+            VfxBurstSystem.Instance?.SpawnShockwave(hitPos, FaultlinePalette.ResonanceAmber, 3.2f, 0.3f);
+            cameraRig?.AddTrauma(0.35f);
+            GameManager.Instance?.TriggerHitstop(0.035f, 0.14f);
+            ProceduralAudio.Instance?.PlayKineticLaunch();
+        }
+
+        private static void SpawnSkybreakBeam(Vector3 from, Vector3 to)
+        {
+            const int segments = 4;
+            for (int i = 1; i <= segments; i++)
+            {
+                float t = i / (float)(segments + 1);
+                Vector3 p = Vector3.Lerp(from, to, t);
+                VfxBurstSystem.Instance?.SpawnImpactFlash(p, FaultlinePalette.ConduitCyan, 0.55f, 0.16f);
+            }
         }
 
         public void Configure(FaultlineInputReader inputReader, FaultlineCameraRig rig)

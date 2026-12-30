@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.0-alpha  ·  3 LEVELS + BOSS + NEW STICK", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.1-alpha  ·  SKYBREAK ANTI-AIR", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -442,6 +442,7 @@ namespace Faultline.Editor
             CreateTouchAction("DashBtn", touchGroup.transform, font, "DASH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-120, 260), new Vector2(104, 104), input, TouchActionType.Dash);
             CreateTouchAction("LaunchBtn", touchGroup.transform, font, "LAUNCH", FaultlinePalette.ConduitCyan, FaultlinePalette.ConcreteVoid, new Vector2(-260, 260), new Vector2(108, 108), input, TouchActionType.Kinetic);
             CreateTouchAction("PulseBtn", touchGroup.transform, font, "PULSE", FaultlinePalette.BrutalistSlate, FaultlinePalette.ConduitCyan, new Vector2(-392, 190), new Vector2(102, 102), input, TouchActionType.Pulse);
+            CreateTouchAction("SkybreakBtn", touchGroup.transform, font, "SKYBREAK", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-392, 315), new Vector2(126, 86), input, TouchActionType.Skybreak);
             CreateTouchAction("SlideBtn", touchGroup.transform, font, "SLIDE", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(-392, 78), new Vector2(98, 72), input, TouchActionType.Slide);
             CreateTouchAction("InteractBtn", touchGroup.transform, font, "PURGE", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-260, 392), new Vector2(140, 68), input, TouchActionType.Interact);
 

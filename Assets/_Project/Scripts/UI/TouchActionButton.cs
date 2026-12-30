@@ -12,6 +12,7 @@ namespace Faultline.UI
         Dash,
         Kinetic,
         Pulse,
+        Skybreak,
         Interact,
         Sprint
     }
@@ -41,6 +42,7 @@ namespace Faultline.UI
                 case TouchActionType.Dash: input.QueueDash(); break;
                 case TouchActionType.Kinetic: input.QueueKinetic(); break;
                 case TouchActionType.Pulse: input.QueuePulse(); break;
+                case TouchActionType.Skybreak: input.QueueSkybreak(); break;
                 case TouchActionType.Slide: input.SetMobileSlide(true); break;
                 case TouchActionType.Interact: input.SetMobileInteract(true); break;
                 case TouchActionType.Sprint: input.SetMobileSprint(true); break;

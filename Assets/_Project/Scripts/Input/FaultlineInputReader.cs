@@ -18,6 +18,7 @@ namespace Faultline.Input
         public bool MeleePressed { get; private set; }
         public bool KineticPressed { get; private set; }
         public bool PulsePressed { get; private set; }
+        public bool SkybreakPressed { get; private set; }
         public bool SlideHeld { get; private set; }
         public bool InteractHeld { get; private set; }
 
@@ -29,6 +30,7 @@ namespace Faultline.Input
         private bool _mobileMeleeQueued;
         private bool _mobileKineticQueued;
         private bool _mobilePulseQueued;
+        private bool _mobileSkybreakQueued;
         private bool _mobileSlide;
         private bool _mobileInteract;
 
@@ -66,12 +68,14 @@ namespace Faultline.Input
             MeleePressed = _mobileMeleeQueued || (mouse != null && mouse.leftButton.wasPressedThisFrame);
             KineticPressed = _mobileKineticQueued || (mouse != null && mouse.rightButton.wasPressedThisFrame) || (kb != null && kb.fKey.wasPressedThisFrame);
             PulsePressed = _mobilePulseQueued || (kb != null && kb.rKey.wasPressedThisFrame);
+            SkybreakPressed = _mobileSkybreakQueued || (kb != null && kb.gKey.wasPressedThisFrame);
 
             _mobileJumpQueued = false;
             _mobileDashQueued = false;
             _mobileMeleeQueued = false;
             _mobileKineticQueued = false;
             _mobilePulseQueued = false;
+            _mobileSkybreakQueued = false;
         }
 
         // Mobile UI callbacks
@@ -85,5 +89,6 @@ namespace Faultline.Input
         public void QueueMelee() => _mobileMeleeQueued = true;
         public void QueueKinetic() => _mobileKineticQueued = true;
         public void QueuePulse() => _mobilePulseQueued = true;
+        public void QueueSkybreak() => _mobileSkybreakQueued = true;
     }
 }

@@ -28,6 +28,10 @@ namespace Faultline.AI
             GameObject playerObj = GameObject.FindWithTag("Player");
             if (playerObj != null) PlayerTarget = playerObj.transform;
             GameManager.Instance?.RegisterEnemySpawned();
+            if (GetComponent<ApexOverlordBossAI>() == null && GetComponent<EnemyHealthBar>() == null)
+            {
+                gameObject.AddComponent<EnemyHealthBar>();
+            }
         }
 
         protected virtual void OnDestroy()

@@ -31,6 +31,9 @@ namespace Faultline.UI
         [SerializeField] private GameObject titlePanel;
         [SerializeField] private GameObject settingsPanel;
         [SerializeField] private GameObject hudPanel;
+        [SerializeField] private GameObject bossBarGroup;
+        [SerializeField] private Slider bossHealthBar;
+        [SerializeField] private Text bossTitleText;
         [SerializeField] private GameObject touchControlsGroup;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject endPanel;
@@ -122,26 +125,38 @@ namespace Faultline.UI
                     if (gm.CurrentLevel == 3)
                     {
                         var boss = FindFirstObjectByType<Faultline.AI.ApexOverlordBossAI>();
-                        if (boss != null)
+                        if (boss != null && boss.IsAwake)
                         {
-                            anchorsText.text = boss.IsAwake
-                                ? $"APEX OVERLORD · {Mathf.RoundToInt(boss.HealthNormalized * 100f)}%"
-                                : "L3 · CLIMB TO BOSS ARENA";
+                            anchorsText.text = "";
+                            if (bossBarGroup != null) bossBarGroup.SetActive(true);
+                            if (bossHealthBar != null) bossHealthBar.value = boss.HealthNormalized;
+                            if (bossTitleText != null)
+                                bossTitleText.text = $"APEX OVERLORD  ·  {Mathf.CeilToInt(boss.CurrentHealth)} / {Mathf.CeilToInt(boss.MaxHealth)}";
+                        }
+                        else if (boss != null)
+                        {
+                            if (bossBarGroup != null) bossBarGroup.SetActive(false);
+                            anchorsText.text = "L3 · CLIMB TO BOSS ARENA";
                         }
                         else
                         {
+                            if (bossBarGroup != null) bossBarGroup.SetActive(false);
                             anchorsText.text = "L3 · BOSS DEFEATED!";
                         }
                     }
-                    else if (gm.GateUnlocked)
-                    {
-                        anchorsText.text = gm.CurrentLevel == 1
-                            ? "L1 CLEAR · ENTER CYAN GATE"
-                            : "L2 CLEAR · ENTER LEVEL 3 GATE";
-                    }
                     else
                     {
-                        anchorsText.text = $"L{gm.CurrentLevel} · HOSTILES {gm.RemainingEnemies}";
+                        if (bossBarGroup != null) bossBarGroup.SetActive(false);
+                        if (gm.GateUnlocked)
+                        {
+                            anchorsText.text = gm.CurrentLevel == 1
+                                ? "L1 CLEAR · ENTER CYAN GATE"
+                                : "L2 CLEAR · ENTER LEVEL 3 GATE";
+                        }
+                        else
+                        {
+                            anchorsText.text = $"L{gm.CurrentLevel} · HOSTILES {gm.RemainingEnemies}";
+                        }
                     }
                 }
                 if (scoreText != null)
@@ -363,6 +378,13 @@ namespace Faultline.UI
             if (rt == null) return false;
             if (!RectTransformUtility.RectangleContainsScreenPoint(rt, screenPos, null)) return false;
             return CanTriggerAction();
+        }
+
+        public void ConfigureBossBar(GameObject group, Slider slider, Text label)
+        {
+            bossBarGroup = group;
+            bossHealthBar = slider;
+            bossTitleText = label;
         }
 
         public void ConfigureCore(

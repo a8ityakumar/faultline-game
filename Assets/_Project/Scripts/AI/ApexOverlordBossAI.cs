@@ -31,8 +31,11 @@ namespace Faultline.AI
             attackDamage = 7f;
             attackCooldown = 3.8f;
             scoreValue = 2000;
-            Health.ResetHealth(420f);
+            Health.ResetHealth(1680f); // +300% health increase (420 -> 1,680 HP)
         }
+
+        public float CurrentHealth => Health != null ? Health.CurrentHealth : 0f;
+        public float MaxHealth => Health != null ? Health.MaxHealth : 1680f;
 
         private void Update()
         {

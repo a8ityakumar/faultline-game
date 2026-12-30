@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.1-alpha  ·  SKYBREAK ANTI-AIR", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.2-alpha  ·  HP BARS + 4X BOSS + RANGE", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -388,8 +388,21 @@ namespace Faultline.Editor
             Slider energyBar = CreateSlider("EnergyBar", hudPanel.transform, FaultlinePalette.ConduitCyan, new Vector2(220, -88), new Vector2(340, 20), new Vector2(0, 1), new Vector2(0, 1));
 
             // Top-center Anchors
-            Text anchorsText = CreateLabel("AnchorsText", hudPanel.transform, font, "ANCHORS 0/3", 28, FaultlinePalette.ResonanceAmber, new Vector2(0, -52), new Vector2(380, 50), TextAnchor.MiddleCenter);
+            Text anchorsText = CreateLabel("AnchorsText", hudPanel.transform, font, "ANCHORS 0/3", 28, FaultlinePalette.ResonanceAmber, new Vector2(0, -52), new Vector2(500, 50), TextAnchor.MiddleCenter);
             AnchorTop(anchorsText.rectTransform, 0.5f);
+
+            // Big Minecraft Ender Dragon-style Boss Health Bar (shown during Level 3 boss fight)
+            GameObject bossBarGroup = new GameObject("BossBarGroup");
+            bossBarGroup.transform.SetParent(hudPanel.transform, false);
+            RectTransform bbRt = bossBarGroup.AddComponent<RectTransform>();
+            bbRt.anchorMin = new Vector2(0.5f, 1f);
+            bbRt.anchorMax = new Vector2(0.5f, 1f);
+            bbRt.anchoredPosition = new Vector2(0f, -86f);
+            bbRt.sizeDelta = new Vector2(960f, 88f);
+
+            Text bossTitle = CreateLabel("BossTitle", bossBarGroup.transform, font, "APEX OVERLORD  ·  1680 / 1680", 26, FaultlinePalette.ResonanceAmber, new Vector2(0f, 26f), new Vector2(940f, 38f), TextAnchor.MiddleCenter);
+            Slider bossSlider = CreateSlider("BossHealthSlider", bossBarGroup.transform, new Color(0.78f, 0.14f, 0.52f, 1f), new Vector2(0f, -14f), new Vector2(920f, 32f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            bossBarGroup.SetActive(false);
 
             // Top-right Score, Timer & Pause
             Text scoreText = CreateLabel("ScoreText", hudPanel.transform, font, "000000", 30, FaultlinePalette.PureOffWhite, new Vector2(-190, -48), new Vector2(220, 44), TextAnchor.MiddleRight);
@@ -465,6 +478,7 @@ namespace Faultline.Editor
             endPanel.SetActive(false);
 
             hud.ConfigureCore(playerHealth, abilities, healthBar, energyBar, anchorsText, scoreText, timerText, bestScore, titlePanel, settingsPanel, hudPanel, touchGroup, pausePanel, endPanel, endTitle);
+            hud.ConfigureBossBar(bossBarGroup, bossSlider, bossTitle);
             hud.ConfigureButtons(playBtn, settingsBtn, settingsBackBtn, pauseBtn, resumeBtn, pRestartBtn, pHomeBtn, replayBtn, endHomeBtn);
             hud.ConfigureSettings(volumeSlider, volumeValueText, qualityBtn, qualityLabel, touchBtn, touchLabel, resetSaveBtn);
         }

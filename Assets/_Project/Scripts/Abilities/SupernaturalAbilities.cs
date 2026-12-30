@@ -32,7 +32,7 @@ namespace Faultline.Abilities
         [SerializeField] private float pulseRadius = 7.5f;
         [SerializeField] private float pulseDamage = 35f;
         [SerializeField] private float skybreakCost = 28f;
-        [SerializeField] private float skybreakRange = 30f;
+        [SerializeField] private float skybreakRange = 13.5f;
         [SerializeField] private float skybreakDamage = 65f;
         [SerializeField] private float skybreakCooldown = 1.1f;
 
@@ -198,7 +198,12 @@ namespace Faultline.Abilities
             }
 
             HealthComponent target = bestFlyer ?? bestFallback;
-            if (target == null) return;
+            if (target == null)
+            {
+                // Subtle feedback pulse showing no target is inside Skybreak's 13.5m range
+                VfxBurstSystem.Instance?.SpawnShockwave(transform.position, FaultlinePalette.BrutalistSlate, 3.0f, 0.22f);
+                return;
+            }
 
             Energy -= skybreakCost;
             _skybreakCooldown = skybreakCooldown;

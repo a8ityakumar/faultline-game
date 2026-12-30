@@ -361,7 +361,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.10-alpha  ·  SOFT SHADOWS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.11-alpha  ·  SUBSURFACE SCATTERING", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -687,14 +687,15 @@ namespace Faultline.Editor
             if (mainLightShadowsProp != null) mainLightShadowsProp.boolValue = true;
             urpObj.ApplyModifiedPropertiesWithoutUndo();
 
-            // Ensure URP Simple Lit, Lit, and Unlit shaders are always included in builds
+            // Ensure URP Simple Lit, Unlit, and FAULTLINE SSS shaders are always included in builds
             Shader simpleLit = Shader.Find("Universal Render Pipeline/Simple Lit");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader sssShader = Shader.Find("FAULTLINE/SubsurfaceScattering");
             var gsObj = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
             var alwaysProp = gsObj.FindProperty("m_AlwaysIncludedShaders");
             if (alwaysProp != null)
             {
-                foreach (Shader s in new[] { simpleLit, unlit })
+                foreach (Shader s in new[] { simpleLit, unlit, sssShader })
                 {
                     if (s == null) continue;
                     bool exists = false;
@@ -801,6 +802,14 @@ namespace Faultline.Editor
             return (LoadNoiseTexture("noise_concrete.png"), LoadNormalMapTexture("normal_concrete.png"), LoadSpecGlossTexture("specgloss_concrete.png"), 1.0f, new Vector2(3f, 3f));
         }
 
+        private static bool IsSubsurfaceMaterial(string safeName)
+        {
+            string lower = safeName.ToLowerInvariant();
+            return lower.Contains("core") || lower.Contains("crimson") || lower.Contains("cyan") ||
+                   lower.Contains("amber") || lower.Contains("guide") || lower.Contains("e63946") ||
+                   lower.Contains("38bdf8") || lower.Contains("f2a65a");
+        }
+
         private static Material GetOrCreateSavedMaterial(string matName, Color color)
         {
             const string matDir = "Assets/_Project/Art/Materials";
@@ -808,7 +817,10 @@ namespace Faultline.Editor
             string safeName = matName.Replace(" ", "_").Replace("/", "_");
             string path = $"{matDir}/{safeName}.mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Shader shader = Shader.Find("Universal Render Pipeline/Simple Lit")
+            bool useSSS = IsSubsurfaceMaterial(safeName);
+            Shader sss = useSSS ? Shader.Find("FAULTLINE/SubsurfaceScattering") : null;
+            Shader shader = sss
+                            ?? Shader.Find("Universal Render Pipeline/Simple Lit")
                             ?? Shader.Find("Universal Render Pipeline/Unlit")
                             ?? Shader.Find("Standard");
             if (mat == null)
@@ -823,6 +835,15 @@ namespace Faultline.Editor
 
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
             mat.color = color;
+
+            if (useSSS && sss != null && mat.HasProperty("_ScatterColor"))
+            {
+                Color scatter = Color.Lerp(color, Color.white, 0.25f);
+                mat.SetColor("_ScatterColor", scatter);
+                mat.SetFloat("_Wrap", 0.58f);
+                mat.SetFloat("_ScatterStrength", 1.15f);
+                mat.SetFloat("_RimStrength", 0.72f);
+            }
 
             var (noiseTex, normalTex, specGlossTex, bumpScale, tileScale) = PickProceduralNoise(safeName);
             if (noiseTex != null)

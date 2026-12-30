@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.5-alpha  ·  PROCEDURAL NOISE", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.6-alpha  ·  LEVEL 3 WATER", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -852,18 +852,43 @@ namespace Faultline.Editor
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
-            // Safety catch floor far below (prevents infinite void fall)
+            // Deep abyss floor below water
             GameObject safetyFloor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             safetyFloor.name = "Lower_Safety_Deck";
-            safetyFloor.transform.position = new Vector3(0f, -0.5f, 34f);
-            safetyFloor.transform.localScale = new Vector3(80f, 1f, 110f);
-            SetColor(safetyFloor, FaultlinePalette.BrutalistSlate);
+            safetyFloor.transform.position = new Vector3(0f, -1.6f, 34f);
+            safetyFloor.transform.localScale = new Vector3(95f, 1f, 125f);
+            SetColor(safetyFloor, FaultlinePalette.ConcreteVoid);
 
-            // Starting Launch Pad
+            // Animated shimmering water surface below the entire Level 3 parkour track
+            GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            water.name = "Parkour_Water_Surface";
+            Object.DestroyImmediate(water.GetComponent<BoxCollider>());
+            water.transform.position = new Vector3(0f, -0.35f, 34f);
+            water.transform.localScale = new Vector3(95f, 0.16f, 125f);
+            Material waterMat = GetOrCreateSavedMaterial("Mat_WaterSurface", new Color(0.75f, 0.94f, 1.0f, 1f));
+            Texture2D waterTex = LoadNoiseTexture("noise_water.png");
+            if (waterTex != null)
+            {
+                if (waterMat.HasProperty("_BaseMap"))
+                {
+                    waterMat.SetTexture("_BaseMap", waterTex);
+                    waterMat.SetTextureScale("_BaseMap", new Vector2(14f, 18f));
+                }
+                if (waterMat.HasProperty("_MainTex"))
+                {
+                    waterMat.SetTexture("_MainTex", waterTex);
+                    waterMat.SetTextureScale("_MainTex", new Vector2(14f, 18f));
+                }
+            }
+            EditorUtility.SetDirty(waterMat);
+            water.GetComponent<MeshRenderer>().sharedMaterial = waterMat;
+            water.AddComponent<WaterSurfaceAnimator>();
+
+            // Starting Launch Pad (raised cleanly above the water)
             GameObject startPad = GameObject.CreatePrimitive(PrimitiveType.Cube);
             startPad.name = "Parkour_StartPad";
-            startPad.transform.position = new Vector3(0f, 0.2f, 0f);
-            startPad.transform.localScale = new Vector3(10f, 0.6f, 10f);
+            startPad.transform.position = new Vector3(0f, 0.55f, 0f);
+            startPad.transform.localScale = new Vector3(10f, 0.7f, 10f);
             SetColor(startPad, FaultlinePalette.WeatheredAsh);
 
             // Ascending 3D Parkour Course (clear amber-marked jumps leading up to the Boss Arena)

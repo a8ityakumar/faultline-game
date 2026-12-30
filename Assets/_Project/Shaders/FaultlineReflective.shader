@@ -10,6 +10,10 @@ Shader "FAULTLINE/ReflectiveSurface"
         _ReflectionStrength ("Reflection Strength", Range(0.0, 1.0)) = 0.55
         _Distortion ("Normal Distortion", Range(0.0, 0.1)) = 0.03
         _FresnelPower ("Fresnel Power", Range(0.5, 6.0)) = 2.6
+        _CausticsStrength ("Water Caustics Strength", Range(0.0, 1.5)) = 0.0
+        _CausticsScale ("Water Caustics Scale", Float) = 0.22
+        _CausticsSpeed ("Water Caustics Speed", Float) = 0.85
+        _CausticsColor ("Water Caustics Color", Color) = (0.35, 0.92, 1.0, 1)
     }
 
     SubShader
@@ -64,7 +68,20 @@ Shader "FAULTLINE/ReflectiveSurface"
                 half _ReflectionStrength;
                 half _Distortion;
                 half _FresnelPower;
+                half _CausticsStrength;
+                half _CausticsScale;
+                half _CausticsSpeed;
+                half4 _CausticsColor;
             CBUFFER_END
+
+            half ComputeCausticLayer(float2 p, float t)
+            {
+                float2 q = p + float2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0.8)) * 0.35;
+                float a = sin(q.x * 2.1 + t * 1.1) * cos(q.y * 2.3 - t * 0.9);
+                float b = sin((q.x + q.y) * 1.6 - t * 0.7) * cos((q.x - q.y) * 1.8 + t * 1.2);
+                float ridge = 1.0 - abs(a + b) * 0.65;
+                return pow(saturate(ridge), 5.0);
+            }
 
             Varyings vert(Attributes input)
             {
@@ -107,6 +124,19 @@ Shader "FAULTLINE/ReflectiveSurface"
                 half reflFactor = saturate(_ReflectionStrength * fresnel);
 
                 half3 color = lerp(baseCol, max(baseCol * 0.65, reflCol), reflFactor);
+
+                // Dual-layer animated dancing water caustics
+                if (_CausticsStrength > 0.001)
+                {
+                    float t = _Time.y * _CausticsSpeed;
+                    float2 wp = input.positionWS.xz * _CausticsScale;
+                    float2 wp2 = float2(wp.x * 0.78 - wp.y * 0.62, wp.x * 0.62 + wp.y * 0.78) * 1.35 + float2(1.7, -2.3);
+                    half c1 = ComputeCausticLayer(wp, t);
+                    half c2 = ComputeCausticLayer(wp2, -t * 0.82);
+                    half caustic = saturate(c1 * 0.65 + c2 * 0.65);
+                    color += _CausticsColor.rgb * (caustic * _CausticsStrength);
+                }
+
                 color = MixFog(color, input.fogCoord);
                 return half4(color, 1.0);
             }

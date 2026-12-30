@@ -362,7 +362,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.12-alpha  ·  PLANAR REFLECTIONS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.13-alpha  ·  WATER CAUSTICS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -896,7 +896,7 @@ namespace Faultline.Editor
             return boosted.maxColorComponent < 0.18f ? FaultlinePalette.BrutalistSlate : boosted;
         }
 
-        private static void ApplyReflectiveMaterial(GameObject go, string matName, Color tint, string noiseFile, string normalFile, Vector2 tiling, float reflStrength, float distortion, float bumpScale)
+        private static void ApplyReflectiveMaterial(GameObject go, string matName, Color tint, string noiseFile, string normalFile, Vector2 tiling, float reflStrength, float distortion, float bumpScale, float causticsStrength = 0f)
         {
             const string matDir = "Assets/_Project/Art/Materials";
             System.IO.Directory.CreateDirectory(matDir);
@@ -932,6 +932,9 @@ namespace Faultline.Editor
             if (mat.HasProperty("_ReflectionStrength")) mat.SetFloat("_ReflectionStrength", reflStrength);
             if (mat.HasProperty("_Distortion")) mat.SetFloat("_Distortion", distortion);
             if (mat.HasProperty("_FresnelPower")) mat.SetFloat("_FresnelPower", 2.4f);
+            if (mat.HasProperty("_CausticsStrength")) mat.SetFloat("_CausticsStrength", causticsStrength);
+            if (mat.HasProperty("_CausticsScale")) mat.SetFloat("_CausticsScale", 0.24f);
+            if (mat.HasProperty("_CausticsSpeed")) mat.SetFloat("_CausticsSpeed", 0.9f);
             EditorUtility.SetDirty(mat);
             var r = go.GetComponent<MeshRenderer>();
             if (r != null) r.sharedMaterial = mat;
@@ -1000,7 +1003,7 @@ namespace Faultline.Editor
             Object.DestroyImmediate(water.GetComponent<BoxCollider>());
             water.transform.position = new Vector3(0f, -0.35f, 34f);
             water.transform.localScale = new Vector3(95f, 0.16f, 125f);
-            ApplyReflectiveMaterial(water, "Mat_WaterSurface", new Color(0.75f, 0.94f, 1.0f, 1f), "noise_water.png", "normal_water.png", new Vector2(14f, 18f), 0.62f, 0.032f, 1.2f);
+            ApplyReflectiveMaterial(water, "Mat_WaterSurface", new Color(0.75f, 0.94f, 1.0f, 1f), "noise_water.png", "normal_water.png", new Vector2(14f, 18f), 0.62f, 0.032f, 1.2f, 0.85f);
             water.AddComponent<WaterSurfaceAnimator>();
             water.AddComponent<PlanarReflection>();
 

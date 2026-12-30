@@ -38,10 +38,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.85
+    - _CausticsScale: 0.24
+    - _CausticsSpeed: 0.9
+    - _CausticsStrength: 0
     - _Distortion: 0.012
     - _FresnelPower: 2.4
     - _ReflectionStrength: 0.24
     m_Colors:
     - _BaseColor: {r: 0.2901961, g: 0.32156864, b: 0.3764706, a: 1}
+    - _CausticsColor: {r: 0.35, g: 0.92, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

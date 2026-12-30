@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.4-alpha  ·  HUD LAYOUT TWEAK", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.5-alpha  ·  PROCEDURAL NOISE", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -712,6 +712,42 @@ namespace Faultline.Editor
             Debug.Log("[FAULTLINE] Assigned UniversalRenderPipelineAsset to GraphicsSettings & all QualitySettings levels.");
         }
 
+        private static Texture2D LoadNoiseTexture(string filename)
+        {
+            string path = $"Assets/_Project/Art/Textures/{filename}";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && (importer.wrapMode != TextureWrapMode.Repeat || !importer.mipmapEnabled))
+            {
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static (Texture2D tex, Vector2 scale) PickProceduralNoise(string matName)
+        {
+            string lower = matName.ToLowerInvariant();
+            if (lower.Contains("kestrel") || lower.Contains("suit") || lower.Contains("trim") ||
+                lower.Contains("drone") || lower.Contains("hull") || lower.Contains("dark") ||
+                lower.Contains("stalker") || lower.Contains("shell") || lower.Contains("visor"))
+            {
+                return (LoadNoiseTexture("noise_armor.png"), new Vector2(2f, 2f));
+            }
+            if (lower.Contains("crimson") || lower.Contains("cyan") || lower.Contains("core") ||
+                lower.Contains("amber") || lower.Contains("guide") || lower.Contains("e63946") ||
+                lower.Contains("38bdf8") || lower.Contains("f2a65a"))
+            {
+                return (LoadNoiseTexture("noise_anomaly.png"), new Vector2(1.5f, 1.5f));
+            }
+            if (lower.Contains("deck") || lower.Contains("4a5260"))
+            {
+                return (LoadNoiseTexture("noise_deck.png"), new Vector2(6f, 6f));
+            }
+            return (LoadNoiseTexture("noise_concrete.png"), new Vector2(3f, 3f));
+        }
+
         private static Material GetOrCreateSavedMaterial(string matName, Color color)
         {
             const string matDir = "Assets/_Project/Art/Materials";
@@ -725,17 +761,31 @@ namespace Faultline.Editor
             if (mat == null)
             {
                 mat = new Material(shader) { name = safeName };
-                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-                mat.color = color;
                 AssetDatabase.CreateAsset(mat, path);
             }
-            else
+            else if (mat.shader != shader)
             {
-                if (mat.shader != shader) mat.shader = shader;
-                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-                mat.color = color;
-                EditorUtility.SetDirty(mat);
+                mat.shader = shader;
             }
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            mat.color = color;
+
+            var (noiseTex, tileScale) = PickProceduralNoise(safeName);
+            if (noiseTex != null)
+            {
+                if (mat.HasProperty("_BaseMap"))
+                {
+                    mat.SetTexture("_BaseMap", noiseTex);
+                    mat.SetTextureScale("_BaseMap", tileScale);
+                }
+                if (mat.HasProperty("_MainTex"))
+                {
+                    mat.SetTexture("_MainTex", noiseTex);
+                    mat.SetTextureScale("_MainTex", tileScale);
+                }
+            }
+            EditorUtility.SetDirty(mat);
             return mat;
         }
 

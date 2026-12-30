@@ -44,62 +44,6 @@ namespace Faultline.Editor
             Debug.Log("[FAULTLINE] Configured Android ARM64 IL2CPP settings.");
         }
 
-        private static void EnsureGlobalBloomVolume(GameObject parent)
-        {
-            const string profilePath = "Assets/_Project/Settings/FAULTLINE_PostProcess.asset";
-            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
-            if (profile == null)
-            {
-                profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                AssetDatabase.CreateAsset(profile, profilePath);
-            }
-
-            if (!profile.TryGet<Bloom>(out var bloom))
-            {
-                bloom = profile.Add<Bloom>(true);
-            }
-            bloom.active = true;
-            bloom.threshold.overrideState = true;
-            bloom.threshold.value = 0.72f;
-            bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.62f;
-            bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.68f;
-            bloom.clamp.overrideState = true;
-            bloom.clamp.value = 12f;
-            bloom.highQualityFiltering.overrideState = true;
-            bloom.highQualityFiltering.value = false;
-
-            if (!profile.TryGet<Tonemapping>(out var tonemapping))
-            {
-                tonemapping = profile.Add<Tonemapping>(true);
-            }
-            tonemapping.active = true;
-            tonemapping.mode.overrideState = true;
-            tonemapping.mode.value = TonemappingMode.ACES;
-
-            if (!profile.TryGet<ColorAdjustments>(out var colorAdj))
-            {
-                colorAdj = profile.Add<ColorAdjustments>(true);
-            }
-            colorAdj.active = true;
-            colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = 0.35f;
-            colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 14f;
-            colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 12f;
-
-            EditorUtility.SetDirty(profile);
-
-            var volGo = new GameObject("Global_PostProcess_Volume");
-            volGo.transform.SetParent(parent.transform, false);
-            var vol = volGo.AddComponent<Volume>();
-            vol.isGlobal = true;
-            vol.priority = 10f;
-            vol.sharedProfile = profile;
-        }
-
         [MenuItem("FAULTLINE/Build Playable Atrium Scene")]
         public static void BuildAtriumScene()
         {
@@ -139,9 +83,6 @@ namespace Faultline.Editor
             sun.color = isLevel2 ? FaultlinePalette.ConduitCyan : FaultlinePalette.ResonanceAmber;
             sun.intensity = 2.1f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.74f;
-            sun.shadowBias = 0.04f;
-            sun.shadowNormalBias = 0.4f;
             sunGo.transform.rotation = Quaternion.Euler(42f, isLevel2 ? 36f : -32f, 0f);
 
             // Fill light from opposite side so shadowed faces never turn pitch black
@@ -161,25 +102,15 @@ namespace Faultline.Editor
             sys.AddComponent<EnemyWaveSpawner>();
             sys.AddComponent<VfxBurstSystem>();
             sys.AddComponent<RuntimeMaterialFix>();
-            var volFog = sys.AddComponent<VolumetricFogSystem>();
-            volFog.Configure(
-                isLevel2 ? new Color(0.22f, 0.74f, 0.97f, 0.09f) : new Color(0.95f, 0.65f, 0.35f, 0.09f),
-                isLevel2 ? new Color(0.10f, 0.18f, 0.28f, 0.16f) : new Color(0.18f, 0.20f, 0.26f, 0.15f),
-                isLevel2 ? 0.011f : 0.0095f,
-                0f,
-                4f);
-            sys.AddComponent<EmissiveBloomSystem>();
-            EnsureGlobalBloomVolume(sys);
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
-            // Ground deck + NavMeshSurface for Rift Stalker pathfinding + subtle planar reflection
+            // Ground deck + NavMeshSurface for Rift Stalker pathfinding
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Atrium_Floor";
             floor.transform.position = new Vector3(0f, -0.5f, 0f);
             floor.transform.localScale = new Vector3(92f, 1f, 92f);
-            ApplyReflectiveMaterial(floor, "Mat_Reflective_Floor", FaultlinePalette.WeatheredAsh, "noise_deck.png", "normal_deck.png", new Vector2(8f, 8f), 0.24f, 0.012f, 0.85f);
-            floor.AddComponent<PlanarReflection>();
+            SetColor(floor, FaultlinePalette.WeatheredAsh);
             NavMeshSurface navSurface = floor.AddComponent<NavMeshSurface>();
 
             // Brutalist monoliths & vault obstacles
@@ -233,7 +164,6 @@ namespace Faultline.Editor
             SetColor(player, FaultlinePalette.ConduitCyan);
             AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             player.AddComponent<ProceduralCharacterAnimator>();
-            player.AddComponent<ContactShadow>().SetBaseSize(1.55f);
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();
@@ -249,8 +179,6 @@ namespace Faultline.Editor
             Camera cam = camGo.AddComponent<Camera>();
             cam.backgroundColor = FaultlinePalette.ConcreteVoid;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
-            camData.renderPostProcessing = true;
             camGo.AddComponent<AudioListener>();
             var rig = camGo.AddComponent<FaultlineCameraRig>();
 
@@ -429,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.16-alpha  ·  ACES TONEMAPPING", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.4-alpha  ·  HUD LAYOUT TWEAK", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -740,31 +668,14 @@ namespace Faultline.Editor
             urpAsset.msaaSampleCount = 1;
             urpAsset.renderScale = 1.0f;
 
-            // Crisp soft directional shadows across all 3 levels (2048px, 2 cascades, 65m)
-            urpAsset.shadowDistance = 65f;
-            urpAsset.shadowCascadeCount = 2;
-            urpAsset.mainLightShadowmapResolution = 2048;
-            urpAsset.shadowDepthBias = 1.0f;
-            urpAsset.shadowNormalBias = 1.2f;
-            var urpObj = new SerializedObject(urpAsset);
-            var softShadowsProp = urpObj.FindProperty("m_SoftShadowsSupported");
-            if (softShadowsProp != null) softShadowsProp.boolValue = true;
-            var softQualityProp = urpObj.FindProperty("m_SoftShadowQuality");
-            if (softQualityProp != null) softQualityProp.intValue = 2; // Medium soft PCF
-            var mainLightShadowsProp = urpObj.FindProperty("m_MainLightShadowsSupported");
-            if (mainLightShadowsProp != null) mainLightShadowsProp.boolValue = true;
-            urpObj.ApplyModifiedPropertiesWithoutUndo();
-
-            // Ensure URP Simple Lit, Unlit, SSS, and Reflective shaders are always included in builds
+            // Ensure URP Simple Lit, Lit, and Unlit shaders are always included in builds
             Shader simpleLit = Shader.Find("Universal Render Pipeline/Simple Lit");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            Shader sssShader = Shader.Find("FAULTLINE/SubsurfaceScattering");
-            Shader reflShader = Shader.Find("FAULTLINE/ReflectiveSurface");
             var gsObj = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
             var alwaysProp = gsObj.FindProperty("m_AlwaysIncludedShaders");
             if (alwaysProp != null)
             {
-                foreach (Shader s in new[] { simpleLit, unlit, sssShader, reflShader })
+                foreach (Shader s in new[] { simpleLit, unlit })
                 {
                     if (s == null) continue;
                     bool exists = false;
@@ -801,84 +712,6 @@ namespace Faultline.Editor
             Debug.Log("[FAULTLINE] Assigned UniversalRenderPipelineAsset to GraphicsSettings & all QualitySettings levels.");
         }
 
-        private static Texture2D LoadNoiseTexture(string filename)
-        {
-            string path = $"Assets/_Project/Art/Textures/{filename}";
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && (importer.wrapMode != TextureWrapMode.Repeat || !importer.mipmapEnabled))
-            {
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.mipmapEnabled = true;
-                importer.filterMode = FilterMode.Bilinear;
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
-
-        private static Texture2D LoadNormalMapTexture(string filename)
-        {
-            string path = $"Assets/_Project/Art/Textures/{filename}";
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && (importer.textureType != TextureImporterType.NormalMap || importer.wrapMode != TextureWrapMode.Repeat || !importer.mipmapEnabled))
-            {
-                importer.textureType = TextureImporterType.NormalMap;
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.mipmapEnabled = true;
-                importer.filterMode = FilterMode.Bilinear;
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
-
-        private static Texture2D LoadSpecGlossTexture(string filename)
-        {
-            string path = $"Assets/_Project/Art/Textures/{filename}";
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && (importer.sRGBTexture || importer.wrapMode != TextureWrapMode.Repeat || !importer.mipmapEnabled))
-            {
-                importer.sRGBTexture = false;
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.mipmapEnabled = true;
-                importer.filterMode = FilterMode.Bilinear;
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
-
-        private static (Texture2D tex, Texture2D normal, Texture2D specGloss, float bumpScale, Vector2 scale) PickProceduralNoise(string matName)
-        {
-            string lower = matName.ToLowerInvariant();
-            if (lower.Contains("kestrel") || lower.Contains("suit") || lower.Contains("trim") ||
-                lower.Contains("drone") || lower.Contains("hull") || lower.Contains("dark") ||
-                lower.Contains("stalker") || lower.Contains("shell") || lower.Contains("visor"))
-            {
-                return (LoadNoiseTexture("noise_armor.png"), LoadNormalMapTexture("normal_armor.png"), LoadSpecGlossTexture("specgloss_armor.png"), 0.95f, new Vector2(2f, 2f));
-            }
-            if (lower.Contains("crimson") || lower.Contains("cyan") || lower.Contains("core") ||
-                lower.Contains("amber") || lower.Contains("guide") || lower.Contains("e63946") ||
-                lower.Contains("38bdf8") || lower.Contains("f2a65a"))
-            {
-                return (LoadNoiseTexture("noise_anomaly.png"), LoadNormalMapTexture("normal_anomaly.png"), LoadSpecGlossTexture("specgloss_anomaly.png"), 0.85f, new Vector2(1.5f, 1.5f));
-            }
-            if (lower.Contains("deck") || lower.Contains("4a5260"))
-            {
-                return (LoadNoiseTexture("noise_deck.png"), LoadNormalMapTexture("normal_deck.png"), LoadSpecGlossTexture("specgloss_deck.png"), 1.15f, new Vector2(6f, 6f));
-            }
-            if (lower.Contains("water"))
-            {
-                return (LoadNoiseTexture("noise_water.png"), LoadNormalMapTexture("normal_water.png"), LoadSpecGlossTexture("specgloss_water.png"), 1.2f, new Vector2(14f, 18f));
-            }
-            return (LoadNoiseTexture("noise_concrete.png"), LoadNormalMapTexture("normal_concrete.png"), LoadSpecGlossTexture("specgloss_concrete.png"), 1.0f, new Vector2(3f, 3f));
-        }
-
-        private static bool IsSubsurfaceMaterial(string safeName)
-        {
-            string lower = safeName.ToLowerInvariant();
-            return lower.Contains("core") || lower.Contains("crimson") || lower.Contains("cyan") ||
-                   lower.Contains("amber") || lower.Contains("guide") || lower.Contains("e63946") ||
-                   lower.Contains("38bdf8") || lower.Contains("f2a65a");
-        }
-
         private static Material GetOrCreateSavedMaterial(string matName, Color color)
         {
             const string matDir = "Assets/_Project/Art/Materials";
@@ -886,64 +719,23 @@ namespace Faultline.Editor
             string safeName = matName.Replace(" ", "_").Replace("/", "_");
             string path = $"{matDir}/{safeName}.mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            bool useSSS = IsSubsurfaceMaterial(safeName);
-            Shader sss = useSSS ? Shader.Find("FAULTLINE/SubsurfaceScattering") : null;
-            Shader shader = sss
-                            ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+            Shader shader = Shader.Find("Universal Render Pipeline/Simple Lit")
                             ?? Shader.Find("Universal Render Pipeline/Unlit")
                             ?? Shader.Find("Standard");
             if (mat == null)
             {
                 mat = new Material(shader) { name = safeName };
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+                mat.color = color;
                 AssetDatabase.CreateAsset(mat, path);
             }
-            else if (mat.shader != shader)
+            else
             {
-                mat.shader = shader;
+                if (mat.shader != shader) mat.shader = shader;
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+                mat.color = color;
+                EditorUtility.SetDirty(mat);
             }
-
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            mat.color = color;
-
-            if (useSSS && sss != null && mat.HasProperty("_ScatterColor"))
-            {
-                Color scatter = Color.Lerp(color, Color.white, 0.25f);
-                mat.SetColor("_ScatterColor", scatter);
-                mat.SetFloat("_Wrap", 0.58f);
-                mat.SetFloat("_ScatterStrength", 1.15f);
-                mat.SetFloat("_RimStrength", 0.72f);
-            }
-
-            var (noiseTex, normalTex, specGlossTex, bumpScale, tileScale) = PickProceduralNoise(safeName);
-            if (noiseTex != null)
-            {
-                if (mat.HasProperty("_BaseMap"))
-                {
-                    mat.SetTexture("_BaseMap", noiseTex);
-                    mat.SetTextureScale("_BaseMap", tileScale);
-                }
-                if (mat.HasProperty("_MainTex"))
-                {
-                    mat.SetTexture("_MainTex", noiseTex);
-                    mat.SetTextureScale("_MainTex", tileScale);
-                }
-            }
-            if (normalTex != null && mat.HasProperty("_BumpMap"))
-            {
-                mat.SetTexture("_BumpMap", normalTex);
-                mat.SetTextureScale("_BumpMap", tileScale);
-                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
-                mat.EnableKeyword("_NORMALMAP");
-            }
-            if (specGlossTex != null && mat.HasProperty("_SpecGlossMap"))
-            {
-                mat.SetTexture("_SpecGlossMap", specGlossTex);
-                mat.SetTextureScale("_SpecGlossMap", tileScale);
-                if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 1.0f);
-                if (mat.HasProperty("_SpecularHighlights")) mat.SetFloat("_SpecularHighlights", 1.0f);
-                mat.EnableKeyword("_SPECGLOSSMAP");
-            }
-            EditorUtility.SetDirty(mat);
             return mat;
         }
 
@@ -961,50 +753,6 @@ namespace Faultline.Editor
             if (lower.Contains("amber") || lower.Contains("guide")) return FaultlinePalette.ResonanceAmber;
             if (lower.Contains("deck") || lower.Contains("ash") || lower.Contains("trim")) return FaultlinePalette.WeatheredAsh;
             return boosted.maxColorComponent < 0.18f ? FaultlinePalette.BrutalistSlate : boosted;
-        }
-
-        private static void ApplyReflectiveMaterial(GameObject go, string matName, Color tint, string noiseFile, string normalFile, Vector2 tiling, float reflStrength, float distortion, float bumpScale, float causticsStrength = 0f)
-        {
-            const string matDir = "Assets/_Project/Art/Materials";
-            System.IO.Directory.CreateDirectory(matDir);
-            string path = $"{matDir}/{matName}.mat";
-            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Shader shader = Shader.Find("FAULTLINE/ReflectiveSurface")
-                            ?? Shader.Find("Universal Render Pipeline/Simple Lit")
-                            ?? Shader.Find("Standard");
-            if (mat == null)
-            {
-                mat = new Material(shader) { name = matName };
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            else if (mat.shader != shader)
-            {
-                mat.shader = shader;
-            }
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
-            mat.color = tint;
-            Texture2D noiseTex = LoadNoiseTexture(noiseFile);
-            if (noiseTex != null && mat.HasProperty("_BaseMap"))
-            {
-                mat.SetTexture("_BaseMap", noiseTex);
-                mat.SetTextureScale("_BaseMap", tiling);
-            }
-            Texture2D normTex = LoadNormalMapTexture(normalFile);
-            if (normTex != null && mat.HasProperty("_BumpMap"))
-            {
-                mat.SetTexture("_BumpMap", normTex);
-                mat.SetTextureScale("_BumpMap", tiling);
-                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
-            }
-            if (mat.HasProperty("_ReflectionStrength")) mat.SetFloat("_ReflectionStrength", reflStrength);
-            if (mat.HasProperty("_Distortion")) mat.SetFloat("_Distortion", distortion);
-            if (mat.HasProperty("_FresnelPower")) mat.SetFloat("_FresnelPower", 2.4f);
-            if (mat.HasProperty("_CausticsStrength")) mat.SetFloat("_CausticsStrength", causticsStrength);
-            if (mat.HasProperty("_CausticsScale")) mat.SetFloat("_CausticsScale", 0.24f);
-            if (mat.HasProperty("_CausticsSpeed")) mat.SetFloat("_CausticsSpeed", 0.9f);
-            EditorUtility.SetDirty(mat);
-            var r = go.GetComponent<MeshRenderer>();
-            if (r != null) r.sharedMaterial = mat;
         }
 
         private static void SetColor(GameObject go, Color color)
@@ -1034,9 +782,6 @@ namespace Faultline.Editor
             sun.color = FaultlinePalette.ResonanceAmber;
             sun.intensity = 2.15f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.76f;
-            sun.shadowBias = 0.04f;
-            sun.shadowNormalBias = 0.4f;
             sunGo.transform.rotation = Quaternion.Euler(40f, -24f, 0f);
 
             GameObject fillGo = new GameObject("Directional_FillLight");
@@ -1054,40 +799,21 @@ namespace Faultline.Editor
             sys.AddComponent<AdaptivePerformanceScaler>();
             sys.AddComponent<VfxBurstSystem>();
             sys.AddComponent<RuntimeMaterialFix>();
-            var volFog = sys.AddComponent<VolumetricFogSystem>();
-            volFog.Configure(
-                new Color(0.95f, 0.55f, 0.30f, 0.085f),
-                new Color(0.14f, 0.22f, 0.28f, 0.18f),
-                0.0085f,
-                0f,
-                36f);
-            sys.AddComponent<EmissiveBloomSystem>();
-            EnsureGlobalBloomVolume(sys);
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
-            // Deep abyss floor below water
+            // Safety catch floor far below (prevents infinite void fall)
             GameObject safetyFloor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             safetyFloor.name = "Lower_Safety_Deck";
-            safetyFloor.transform.position = new Vector3(0f, -1.6f, 34f);
-            safetyFloor.transform.localScale = new Vector3(95f, 1f, 125f);
-            SetColor(safetyFloor, FaultlinePalette.ConcreteVoid);
+            safetyFloor.transform.position = new Vector3(0f, -0.5f, 34f);
+            safetyFloor.transform.localScale = new Vector3(80f, 1f, 110f);
+            SetColor(safetyFloor, FaultlinePalette.BrutalistSlate);
 
-            // Animated shimmering water surface with real-time planar reflections below Level 3 parkour track
-            GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            water.name = "Parkour_Water_Surface";
-            Object.DestroyImmediate(water.GetComponent<BoxCollider>());
-            water.transform.position = new Vector3(0f, -0.35f, 34f);
-            water.transform.localScale = new Vector3(95f, 0.16f, 125f);
-            ApplyReflectiveMaterial(water, "Mat_WaterSurface", new Color(0.75f, 0.94f, 1.0f, 1f), "noise_water.png", "normal_water.png", new Vector2(14f, 18f), 0.62f, 0.032f, 1.2f, 0.85f);
-            water.AddComponent<WaterSurfaceAnimator>();
-            water.AddComponent<PlanarReflection>();
-
-            // Starting Launch Pad (raised cleanly above the water)
+            // Starting Launch Pad
             GameObject startPad = GameObject.CreatePrimitive(PrimitiveType.Cube);
             startPad.name = "Parkour_StartPad";
-            startPad.transform.position = new Vector3(0f, 0.55f, 0f);
-            startPad.transform.localScale = new Vector3(10f, 0.7f, 10f);
+            startPad.transform.position = new Vector3(0f, 0.2f, 0f);
+            startPad.transform.localScale = new Vector3(10f, 0.6f, 10f);
             SetColor(startPad, FaultlinePalette.WeatheredAsh);
 
             // Ascending 3D Parkour Course (clear amber-marked jumps leading up to the Boss Arena)
@@ -1178,7 +904,6 @@ namespace Faultline.Editor
             SetColor(player, FaultlinePalette.ConduitCyan);
             AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             player.AddComponent<ProceduralCharacterAnimator>();
-            player.AddComponent<ContactShadow>().SetBaseSize(1.55f);
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();
@@ -1194,8 +919,6 @@ namespace Faultline.Editor
             Camera cam = camGo.AddComponent<Camera>();
             cam.backgroundColor = new Color(0.08f, 0.06f, 0.10f, 1f);
             cam.clearFlags = CameraClearFlags.SolidColor;
-            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
-            camData.renderPostProcessing = true;
             camGo.AddComponent<AudioListener>();
             var rig = camGo.AddComponent<FaultlineCameraRig>();
 

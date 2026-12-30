@@ -44,6 +44,41 @@ namespace Faultline.Editor
             Debug.Log("[FAULTLINE] Configured Android ARM64 IL2CPP settings.");
         }
 
+        private static void EnsureGlobalBloomVolume(GameObject parent)
+        {
+            const string profilePath = "Assets/_Project/Settings/FAULTLINE_PostProcess.asset";
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+
+            if (!profile.TryGet<Bloom>(out var bloom))
+            {
+                bloom = profile.Add<Bloom>(true);
+            }
+            bloom.active = true;
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 0.72f;
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0.62f;
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.68f;
+            bloom.clamp.overrideState = true;
+            bloom.clamp.value = 12f;
+            bloom.highQualityFiltering.overrideState = true;
+            bloom.highQualityFiltering.value = false;
+            EditorUtility.SetDirty(profile);
+
+            var volGo = new GameObject("Global_Bloom_Volume");
+            volGo.transform.SetParent(parent.transform, false);
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.priority = 10f;
+            vol.sharedProfile = profile;
+        }
+
         [MenuItem("FAULTLINE/Build Playable Atrium Scene")]
         public static void BuildAtriumScene()
         {
@@ -112,6 +147,8 @@ namespace Faultline.Editor
                 isLevel2 ? 0.011f : 0.0095f,
                 0f,
                 4f);
+            sys.AddComponent<EmissiveBloomSystem>();
+            EnsureGlobalBloomVolume(sys);
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
@@ -191,6 +228,8 @@ namespace Faultline.Editor
             Camera cam = camGo.AddComponent<Camera>();
             cam.backgroundColor = FaultlinePalette.ConcreteVoid;
             cam.clearFlags = CameraClearFlags.SolidColor;
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
             camGo.AddComponent<AudioListener>();
             var rig = camGo.AddComponent<FaultlineCameraRig>();
 
@@ -369,7 +408,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.14-alpha  ·  VOLUMETRIC FOG", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.15-alpha  ·  EMISSIVE BLOOM", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -1001,6 +1040,8 @@ namespace Faultline.Editor
                 0.0085f,
                 0f,
                 36f);
+            sys.AddComponent<EmissiveBloomSystem>();
+            EnsureGlobalBloomVolume(sys);
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
@@ -1132,6 +1173,8 @@ namespace Faultline.Editor
             Camera cam = camGo.AddComponent<Camera>();
             cam.backgroundColor = new Color(0.08f, 0.06f, 0.10f, 1f);
             cam.clearFlags = CameraClearFlags.SolidColor;
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
             camGo.AddComponent<AudioListener>();
             var rig = camGo.AddComponent<FaultlineCameraRig>();
 

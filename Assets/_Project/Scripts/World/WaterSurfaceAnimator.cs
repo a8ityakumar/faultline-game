@@ -48,6 +48,7 @@ namespace Faultline.World
                 _offset += scrollSpeed * Time.deltaTime;
                 if (_runtimeMat.HasProperty("_BaseMap")) _runtimeMat.SetTextureOffset("_BaseMap", _offset);
                 if (_runtimeMat.HasProperty("_MainTex")) _runtimeMat.SetTextureOffset("_MainTex", _offset);
+                if (_runtimeMat.HasProperty("_BumpMap")) _runtimeMat.SetTextureOffset("_BumpMap", _offset * 0.85f);
             }
 
             // Gentle vertical tide swell

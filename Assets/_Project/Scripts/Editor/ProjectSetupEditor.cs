@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.6-alpha  ·  LEVEL 3 WATER", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.7-alpha  ·  NORMAL MAPS + NOISE", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -726,26 +726,45 @@ namespace Faultline.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        private static (Texture2D tex, Vector2 scale) PickProceduralNoise(string matName)
+        private static Texture2D LoadNormalMapTexture(string filename)
+        {
+            string path = $"Assets/_Project/Art/Textures/{filename}";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && (importer.textureType != TextureImporterType.NormalMap || importer.wrapMode != TextureWrapMode.Repeat || !importer.mipmapEnabled))
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static (Texture2D tex, Texture2D normal, float bumpScale, Vector2 scale) PickProceduralNoise(string matName)
         {
             string lower = matName.ToLowerInvariant();
             if (lower.Contains("kestrel") || lower.Contains("suit") || lower.Contains("trim") ||
                 lower.Contains("drone") || lower.Contains("hull") || lower.Contains("dark") ||
                 lower.Contains("stalker") || lower.Contains("shell") || lower.Contains("visor"))
             {
-                return (LoadNoiseTexture("noise_armor.png"), new Vector2(2f, 2f));
+                return (LoadNoiseTexture("noise_armor.png"), LoadNormalMapTexture("normal_armor.png"), 0.95f, new Vector2(2f, 2f));
             }
             if (lower.Contains("crimson") || lower.Contains("cyan") || lower.Contains("core") ||
                 lower.Contains("amber") || lower.Contains("guide") || lower.Contains("e63946") ||
                 lower.Contains("38bdf8") || lower.Contains("f2a65a"))
             {
-                return (LoadNoiseTexture("noise_anomaly.png"), new Vector2(1.5f, 1.5f));
+                return (LoadNoiseTexture("noise_anomaly.png"), LoadNormalMapTexture("normal_anomaly.png"), 0.85f, new Vector2(1.5f, 1.5f));
             }
             if (lower.Contains("deck") || lower.Contains("4a5260"))
             {
-                return (LoadNoiseTexture("noise_deck.png"), new Vector2(6f, 6f));
+                return (LoadNoiseTexture("noise_deck.png"), LoadNormalMapTexture("normal_deck.png"), 1.15f, new Vector2(6f, 6f));
             }
-            return (LoadNoiseTexture("noise_concrete.png"), new Vector2(3f, 3f));
+            if (lower.Contains("water"))
+            {
+                return (LoadNoiseTexture("noise_water.png"), LoadNormalMapTexture("normal_water.png"), 1.2f, new Vector2(14f, 18f));
+            }
+            return (LoadNoiseTexture("noise_concrete.png"), LoadNormalMapTexture("normal_concrete.png"), 1.0f, new Vector2(3f, 3f));
         }
 
         private static Material GetOrCreateSavedMaterial(string matName, Color color)
@@ -771,7 +790,7 @@ namespace Faultline.Editor
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
             mat.color = color;
 
-            var (noiseTex, tileScale) = PickProceduralNoise(safeName);
+            var (noiseTex, normalTex, bumpScale, tileScale) = PickProceduralNoise(safeName);
             if (noiseTex != null)
             {
                 if (mat.HasProperty("_BaseMap"))
@@ -784,6 +803,13 @@ namespace Faultline.Editor
                     mat.SetTexture("_MainTex", noiseTex);
                     mat.SetTextureScale("_MainTex", tileScale);
                 }
+            }
+            if (normalTex != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", normalTex);
+                mat.SetTextureScale("_BumpMap", tileScale);
+                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
+                mat.EnableKeyword("_NORMALMAP");
             }
             EditorUtility.SetDirty(mat);
             return mat;

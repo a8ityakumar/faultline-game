@@ -32,6 +32,11 @@ namespace Faultline.AI
             {
                 gameObject.AddComponent<EnemyHealthBar>();
             }
+            if (GetComponent<ContactShadow>() == null)
+            {
+                var ao = gameObject.AddComponent<ContactShadow>();
+                ao.SetBaseSize(GetComponent<ApexOverlordBossAI>() != null ? 4.4f : 1.7f);
+            }
         }
 
         protected virtual void OnDestroy()

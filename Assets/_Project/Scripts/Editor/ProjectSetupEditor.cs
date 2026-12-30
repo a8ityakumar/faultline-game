@@ -164,6 +164,7 @@ namespace Faultline.Editor
             SetColor(player, FaultlinePalette.ConduitCyan);
             AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             player.AddComponent<ProceduralCharacterAnimator>();
+            player.AddComponent<ContactShadow>().SetBaseSize(1.55f);
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();
@@ -357,7 +358,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.8-alpha  ·  CHROME VS RUST PBR", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.9-alpha  ·  AMBIENT OCCLUSION", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -1028,6 +1029,7 @@ namespace Faultline.Editor
             SetColor(player, FaultlinePalette.ConduitCyan);
             AttachFbxVisual(player, "Assets/_Project/Art/Models/kestrel_runner.fbx", Vector3.zero, Vector3.one, Quaternion.Euler(90f, 0f, 0f));
             player.AddComponent<ProceduralCharacterAnimator>();
+            player.AddComponent<ContactShadow>().SetBaseSize(1.55f);
 
             var input = player.AddComponent<FaultlineInputReader>();
             var controller = player.AddComponent<PlayerController>();

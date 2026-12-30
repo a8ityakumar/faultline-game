@@ -108,12 +108,13 @@ namespace Faultline.Editor
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
-            // Ground deck + NavMeshSurface for Rift Stalker pathfinding
+            // Ground deck + NavMeshSurface for Rift Stalker pathfinding + subtle planar reflection
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Atrium_Floor";
             floor.transform.position = new Vector3(0f, -0.5f, 0f);
             floor.transform.localScale = new Vector3(92f, 1f, 92f);
-            SetColor(floor, FaultlinePalette.WeatheredAsh);
+            ApplyReflectiveMaterial(floor, "Mat_Reflective_Floor", FaultlinePalette.WeatheredAsh, "noise_deck.png", "normal_deck.png", new Vector2(8f, 8f), 0.24f, 0.012f, 0.85f);
+            floor.AddComponent<PlanarReflection>();
             NavMeshSurface navSurface = floor.AddComponent<NavMeshSurface>();
 
             // Brutalist monoliths & vault obstacles
@@ -361,7 +362,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.11-alpha  ·  SUBSURFACE SCATTERING", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.12-alpha  ·  PLANAR REFLECTIONS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -687,15 +688,16 @@ namespace Faultline.Editor
             if (mainLightShadowsProp != null) mainLightShadowsProp.boolValue = true;
             urpObj.ApplyModifiedPropertiesWithoutUndo();
 
-            // Ensure URP Simple Lit, Unlit, and FAULTLINE SSS shaders are always included in builds
+            // Ensure URP Simple Lit, Unlit, SSS, and Reflective shaders are always included in builds
             Shader simpleLit = Shader.Find("Universal Render Pipeline/Simple Lit");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
             Shader sssShader = Shader.Find("FAULTLINE/SubsurfaceScattering");
+            Shader reflShader = Shader.Find("FAULTLINE/ReflectiveSurface");
             var gsObj = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
             var alwaysProp = gsObj.FindProperty("m_AlwaysIncludedShaders");
             if (alwaysProp != null)
             {
-                foreach (Shader s in new[] { simpleLit, unlit, sssShader })
+                foreach (Shader s in new[] { simpleLit, unlit, sssShader, reflShader })
                 {
                     if (s == null) continue;
                     bool exists = false;
@@ -894,6 +896,47 @@ namespace Faultline.Editor
             return boosted.maxColorComponent < 0.18f ? FaultlinePalette.BrutalistSlate : boosted;
         }
 
+        private static void ApplyReflectiveMaterial(GameObject go, string matName, Color tint, string noiseFile, string normalFile, Vector2 tiling, float reflStrength, float distortion, float bumpScale)
+        {
+            const string matDir = "Assets/_Project/Art/Materials";
+            System.IO.Directory.CreateDirectory(matDir);
+            string path = $"{matDir}/{matName}.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("FAULTLINE/ReflectiveSurface")
+                            ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+                            ?? Shader.Find("Standard");
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = matName };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            mat.color = tint;
+            Texture2D noiseTex = LoadNoiseTexture(noiseFile);
+            if (noiseTex != null && mat.HasProperty("_BaseMap"))
+            {
+                mat.SetTexture("_BaseMap", noiseTex);
+                mat.SetTextureScale("_BaseMap", tiling);
+            }
+            Texture2D normTex = LoadNormalMapTexture(normalFile);
+            if (normTex != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", normTex);
+                mat.SetTextureScale("_BumpMap", tiling);
+                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
+            }
+            if (mat.HasProperty("_ReflectionStrength")) mat.SetFloat("_ReflectionStrength", reflStrength);
+            if (mat.HasProperty("_Distortion")) mat.SetFloat("_Distortion", distortion);
+            if (mat.HasProperty("_FresnelPower")) mat.SetFloat("_FresnelPower", 2.4f);
+            EditorUtility.SetDirty(mat);
+            var r = go.GetComponent<MeshRenderer>();
+            if (r != null) r.sharedMaterial = mat;
+        }
+
         private static void SetColor(GameObject go, Color color)
         {
             var renderer = go.GetComponent<MeshRenderer>();
@@ -951,30 +994,15 @@ namespace Faultline.Editor
             safetyFloor.transform.localScale = new Vector3(95f, 1f, 125f);
             SetColor(safetyFloor, FaultlinePalette.ConcreteVoid);
 
-            // Animated shimmering water surface below the entire Level 3 parkour track
+            // Animated shimmering water surface with real-time planar reflections below Level 3 parkour track
             GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
             water.name = "Parkour_Water_Surface";
             Object.DestroyImmediate(water.GetComponent<BoxCollider>());
             water.transform.position = new Vector3(0f, -0.35f, 34f);
             water.transform.localScale = new Vector3(95f, 0.16f, 125f);
-            Material waterMat = GetOrCreateSavedMaterial("Mat_WaterSurface", new Color(0.75f, 0.94f, 1.0f, 1f));
-            Texture2D waterTex = LoadNoiseTexture("noise_water.png");
-            if (waterTex != null)
-            {
-                if (waterMat.HasProperty("_BaseMap"))
-                {
-                    waterMat.SetTexture("_BaseMap", waterTex);
-                    waterMat.SetTextureScale("_BaseMap", new Vector2(14f, 18f));
-                }
-                if (waterMat.HasProperty("_MainTex"))
-                {
-                    waterMat.SetTexture("_MainTex", waterTex);
-                    waterMat.SetTextureScale("_MainTex", new Vector2(14f, 18f));
-                }
-            }
-            EditorUtility.SetDirty(waterMat);
-            water.GetComponent<MeshRenderer>().sharedMaterial = waterMat;
+            ApplyReflectiveMaterial(water, "Mat_WaterSurface", new Color(0.75f, 0.94f, 1.0f, 1f), "noise_water.png", "normal_water.png", new Vector2(14f, 18f), 0.62f, 0.032f, 1.2f);
             water.AddComponent<WaterSurfaceAnimator>();
+            water.AddComponent<PlanarReflection>();
 
             // Starting Launch Pad (raised cleanly above the water)
             GameObject startPad = GameObject.CreatePrimitive(PrimitiveType.Cube);

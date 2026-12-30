@@ -105,6 +105,13 @@ namespace Faultline.Editor
             sys.AddComponent<EnemyWaveSpawner>();
             sys.AddComponent<VfxBurstSystem>();
             sys.AddComponent<RuntimeMaterialFix>();
+            var volFog = sys.AddComponent<VolumetricFogSystem>();
+            volFog.Configure(
+                isLevel2 ? new Color(0.22f, 0.74f, 0.97f, 0.09f) : new Color(0.95f, 0.65f, 0.35f, 0.09f),
+                isLevel2 ? new Color(0.10f, 0.18f, 0.28f, 0.16f) : new Color(0.18f, 0.20f, 0.26f, 0.15f),
+                isLevel2 ? 0.011f : 0.0095f,
+                0f,
+                4f);
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 
@@ -362,7 +369,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.13-alpha  ·  WATER CAUSTICS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.14-alpha  ·  VOLUMETRIC FOG", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -987,6 +994,13 @@ namespace Faultline.Editor
             sys.AddComponent<AdaptivePerformanceScaler>();
             sys.AddComponent<VfxBurstSystem>();
             sys.AddComponent<RuntimeMaterialFix>();
+            var volFog = sys.AddComponent<VolumetricFogSystem>();
+            volFog.Configure(
+                new Color(0.95f, 0.55f, 0.30f, 0.085f),
+                new Color(0.14f, 0.22f, 0.28f, 0.18f),
+                0.0085f,
+                0f,
+                36f);
             sys.AddComponent<AudioSource>();
             sys.AddComponent<ProceduralAudio>();
 

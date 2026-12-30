@@ -357,7 +357,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.3-alpha  ·  NEW CIRCULAR HUD", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.4-alpha  ·  HUD LAYOUT TWEAK", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -454,17 +454,17 @@ namespace Faultline.Editor
             vj.Bind(input);
             vj.ConfigureVisuals(jRt, kRt, 96f);
 
-            // Bottom-right Circular Icon Action Arc (matches user mockup)
+            // Bottom-right Circular Icon Action Arc (Fire moved down toward center, Pulse relocated upper-inner)
             CreateSpriteTouchAction("JumpBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_jump.png", new Vector2(-168f, 175f), new Vector2(148f, 148f), input, TouchActionType.Jump);
             CreateSpriteTouchAction("DashBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_dash.png", new Vector2(-168f, 520f), new Vector2(148f, 148f), input, TouchActionType.Dash);
             CreateSpriteTouchAction("SkybreakBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_skybreak.png", new Vector2(-270f, 750f), new Vector2(148f, 148f), input, TouchActionType.Skybreak);
-            CreateSpriteTouchAction("MeleeBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_strike.png", new Vector2(-560f, 455f), new Vector2(148f, 148f), input, TouchActionType.Melee);
-            CreateSpriteTouchAction("PulseBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_pulse.png", new Vector2(-410f, 255f), new Vector2(98f, 98f), input, TouchActionType.Pulse);
+            CreateSpriteTouchAction("MeleeBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_strike.png", new Vector2(-740f, 155f), new Vector2(148f, 148f), input, TouchActionType.Melee);
+            CreateSpriteTouchAction("PulseBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_pulse.png", new Vector2(-435f, 520f), new Vector2(98f, 98f), input, TouchActionType.Pulse);
             CreateSpriteTouchAction("SlideBtn", touchGroup.transform, "Assets/_Project/UI/Sprites/btn_slide.png", new Vector2(-558f, 76f), new Vector2(98f, 98f), input, TouchActionType.Slide);
 
-            // Compact secondary circular actions so Launch & Purge remain accessible
+            // Compact secondary circular actions so Launch & Purge remain accessible without overlapping Fire
             CreateLabeledCircleAction("LaunchBtn", touchGroup.transform, font, "THROW", new Vector2(-510f, 700f), new Vector2(88f, 88f), input, TouchActionType.Kinetic);
-            CreateLabeledCircleAction("InteractBtn", touchGroup.transform, font, "PURGE", new Vector2(-710f, 110f), new Vector2(88f, 88f), input, TouchActionType.Interact);
+            CreateLabeledCircleAction("InteractBtn", touchGroup.transform, font, "PURGE", new Vector2(-740f, 345f), new Vector2(88f, 88f), input, TouchActionType.Interact);
 
             // --- Pause Panel ---
             GameObject pausePanel = CreatePanel("PausePanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.88f));

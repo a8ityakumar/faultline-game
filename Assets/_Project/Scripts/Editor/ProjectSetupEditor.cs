@@ -83,6 +83,9 @@ namespace Faultline.Editor
             sun.color = isLevel2 ? FaultlinePalette.ConduitCyan : FaultlinePalette.ResonanceAmber;
             sun.intensity = 2.1f;
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.74f;
+            sun.shadowBias = 0.04f;
+            sun.shadowNormalBias = 0.4f;
             sunGo.transform.rotation = Quaternion.Euler(42f, isLevel2 ? 36f : -32f, 0f);
 
             // Fill light from opposite side so shadowed faces never turn pitch black
@@ -358,7 +361,7 @@ namespace Faultline.Editor
             Button playBtn = CreateUIButton("PlayButton", titlePanel.transform, font, "PLAY", FaultlinePalette.ResonanceAmber, FaultlinePalette.ConcreteVoid, new Vector2(-170, -135), new Vector2(300, 88), 34);
             Button settingsBtn = CreateUIButton("SettingsButton", titlePanel.transform, font, "SETTINGS", FaultlinePalette.BrutalistSlate, FaultlinePalette.PureOffWhite, new Vector2(170, -135), new Vector2(300, 88), 30);
             CreateLabel("HintText", titlePanel.transform, font, "LEFT STICK: MOVE  ·  RIGHT DRAG: LOOK  ·  PURGE 3 ANCHORS", 19, new Color(0.75f, 0.8f, 0.86f, 0.9f), new Vector2(0, -255), new Vector2(1100, 40), TextAnchor.MiddleCenter);
-            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.9-alpha  ·  AMBIENT OCCLUSION", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
+            CreateLabel("BuildVersionText", titlePanel.transform, font, "v0.3.10-alpha  ·  SOFT SHADOWS", 16, new Color(0.58f, 0.64f, 0.72f, 0.85f), new Vector2(0, -305), new Vector2(780, 32), TextAnchor.MiddleCenter);
 
             // --- Settings Page (SettingsPanel) ---
             GameObject settingsPanel = CreatePanel("SettingsPanel", canvasGo.transform, new Color(0.08f, 0.09f, 0.12f, 0.92f));
@@ -669,6 +672,21 @@ namespace Faultline.Editor
             urpAsset.msaaSampleCount = 1;
             urpAsset.renderScale = 1.0f;
 
+            // Crisp soft directional shadows across all 3 levels (2048px, 2 cascades, 65m)
+            urpAsset.shadowDistance = 65f;
+            urpAsset.shadowCascadeCount = 2;
+            urpAsset.mainLightShadowmapResolution = 2048;
+            urpAsset.shadowDepthBias = 1.0f;
+            urpAsset.shadowNormalBias = 1.2f;
+            var urpObj = new SerializedObject(urpAsset);
+            var softShadowsProp = urpObj.FindProperty("m_SoftShadowsSupported");
+            if (softShadowsProp != null) softShadowsProp.boolValue = true;
+            var softQualityProp = urpObj.FindProperty("m_SoftShadowQuality");
+            if (softQualityProp != null) softQualityProp.intValue = 2; // Medium soft PCF
+            var mainLightShadowsProp = urpObj.FindProperty("m_MainLightShadowsSupported");
+            if (mainLightShadowsProp != null) mainLightShadowsProp.boolValue = true;
+            urpObj.ApplyModifiedPropertiesWithoutUndo();
+
             // Ensure URP Simple Lit, Lit, and Unlit shaders are always included in builds
             Shader simpleLit = Shader.Find("Universal Render Pipeline/Simple Lit");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
@@ -882,6 +900,9 @@ namespace Faultline.Editor
             sun.color = FaultlinePalette.ResonanceAmber;
             sun.intensity = 2.15f;
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.76f;
+            sun.shadowBias = 0.04f;
+            sun.shadowNormalBias = 0.4f;
             sunGo.transform.rotation = Quaternion.Euler(40f, -24f, 0f);
 
             GameObject fillGo = new GameObject("Directional_FillLight");
